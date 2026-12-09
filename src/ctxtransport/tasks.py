@@ -184,3 +184,7 @@ def sample(task: Task, batch: int, length: int, generator: torch.Generator):
         state = table[state, tokens[:, t]]
         states.append(state)
     return tokens, torch.stack(states, dim=1)
+
+
+#: ELEMENT_PERM[g, y] is the output that rotation g carries output y to.
+ELEMENT_PERM = np.array([[_state_of(g @ NORMALS[y]) for y in range(N_STATES)] for g in ELEMENTS], dtype=np.int64)

@@ -1,0 +1,7 @@
+{
+ "name": "short",
+ "penalty_steps": 3000,
+ "penalty_lr": 0.001,
+ "penalty_lr_final": 0.001,
+ "reason": "smoke run at lam = 1 with 10,000 penalty steps and decayed learning rate reached median delta 0.0518; the sweep uses that schedule only if this is under 0.05"
+}

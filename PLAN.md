@@ -172,11 +172,15 @@ graph LR
 **Progress**
 - [x] M1 hand-built organism and measurement library — 9 Dec 2026. 40 tests pass; `scripts/run_m1.py` passes 34 of 34 criteria (`results/m1/metrics.json`), loops to length 8 (336,178 per base state).
 - [x] M2 orthogonal trained organism — 9 Dec 2026. At the planned 3,000 steps 4 of 5 seeds meet every criterion; seed 1 has median δ 0.0502 against the 0.05 threshold (`results/m2/`). At 6,000 steps all 5 pass (`results/m2_6000steps/`). All ten models use 2 ⊕ ρ₃ (r = 5), 100% accuracy at 200 steps.
-- [ ] M3 free tanh organism, penalty sweep, cost
-- [ ] M4 negative control
+- [x] M3 free tanh organism, penalty sweep, cost — 9 Dec 2026. 80 runs; `results/m3/verdict.md`. λ = 0 contracts (holds); free arm reaches δ < 0.05 (fails: lowest median δ 0.060); robustness falls with δ (holds, Spearman 0.81); capped arm lowest δ 0.134.
+- [x] M4 negative control — 9 Dec 2026. All 5 seeds: accuracy 100%, median δ on reset tokens ≥ 0.9999 (`results/m4/summary.json`).
 - [ ] M5 payoff test
 
 **Surprises**
+- 9 Dec 2026 (M3): the penalty never brought the tanh organism under δ = 0.05: 0.116 at λ = 0.01 down to 0.064 at λ = 10, and 0.052 in the one 10,000-step run. Every penalised model sits in tanh's near-linear regime (mean tanh′ 0.91–0.94 against 0.22 unpenalised) with a readout norm 3–4× larger. With the readout norm capped, δ stays at 0.13 or above.
+- 9 Dec 2026 (M3): a per-step δ of 0.06–0.1 does not give isometric loops. The median loop orthogonality error is 0.5–0.6 in every penalised model, because the smallest eigenvalue of Q (0.8–0.9) compounds over up to 8 steps.
+- 9 Dec 2026 (M3): at λ ≥ 3 the free-arm models keep 100% accuracy at the training length of 24 and fall to 17–34% at 200 steps with no noise. The orthogonal models (δ near 0) hold 100% at 200 steps, so this is not a consequence of isometry itself.
+- 9 Dec 2026 (M4): the `keep` token is not an isometry either (median δ about 0.75): the network contracts onto its six states on every token.
 - 9 Dec 2026 (M2): δ is set by how exact the fit is, δ ≈ 5·√(excess loss), over twelve orders of magnitude and with no floor (`results/m2_6000steps/delta_vs_excess_loss.png`). This confirms change 8.
 - 9 Dec 2026 (M2): every seed first sits on a plateau at excess loss 0.043 where r = 3 (the antipodal ρ₃ solution, which cannot fit the smoothed labels), then moves to r = 5. Seeds leave the plateau at different times, which is why seed 1 misses the threshold at 3,000 steps.
 - 9 Dec 2026 (M2): δ at the last step depends on where training stops. With a constant learning rate the loss spikes late in training and δ follows it: seed 3 reached δ ≈ 1e-6 at step 5,800 and ended at 0.034.
@@ -201,6 +205,7 @@ graph LR
   - M5's slope band: Ayur chose (9 Dec) to compare each model's slope with the slope its measured Q predicts, within ±0.02, and to require the orthogonal models to be flat within ±0.02. This replaces "within ±0.02 where median δ < 0.05".
 - 9 Dec 2026: M2 was also run at 6,000 steps, as an addition, not a replacement: the 3,000-step verdict stands as a miss on one seed. M5 uses the 6,000-step models.
 - 9 Dec 2026: M3's "some λ" is read as: at some λ, at least 3 of 5 seeds meet every free-arm condition. Fixed before the sweep ran.
+- 9 Dec 2026: M5 gains a fifth group, the lowest-δ free-arm penalty strength whose models still hold 99% accuracy at 200 steps (λ = 1). The lowest-δ group proper (λ = 10) fails at long horizons, and M5's trajectories run to 62 tokens.
 - 9 Dec 2026: M3 schedule. The smoke run at λ = 1 with 10,000 penalty steps and a decayed learning rate reached median δ 0.0518, not under 0.05, so by the rule in Risks the sweep uses 3,000 steps.
 
 **Outcome**

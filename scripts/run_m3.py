@@ -18,6 +18,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import matplotlib.ticker
 import numpy as np
 from scipy.stats import spearmanr
 
@@ -67,6 +68,10 @@ def is_isometric(r: dict) -> bool:
         and r["some_metric_residual"] < 0.05 and r["fisher_orthogonality"] < 0.05)
 
 
+HEADER = ("| λ | seeds passing | median δ | lowest δ | Q eigenvalues, smallest–largest | loop orthogonality error | "
+          "accuracy at 200 steps | σ₅₀ (mean) | mean tanh′ | readout norm |")
+
+
 def sigma_rank(r: dict) -> float:
     return SIGMA_ABOVE if r["sigma50_status"] == "above" else r["sigma50"]
 
@@ -100,12 +105,17 @@ def figure(rows):
             y = [sigma_rank(r) if key == "sigma" else r[key] for r in sub]
             sc = ax.scatter([r["delta"] for r in sub], y, c=colour, cmap="viridis", s=22)
             ax.set_xscale("log")
-            ax.set_ylabel(label)
+            ax.set_xlim(0.04, 1.2)
+            ax.set_xticks([0.05, 0.1, 0.2, 0.5, 1.0], labels=["0.05", "0.1", "0.2", "0.5", "1"])
+            ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+            if col == 0:
+                ax.set_ylabel(label, fontsize=9)
             if line == 0:
                 ax.set_title(f"{arm} readout")
-                ax.axhline(SIGMA_ABOVE, color="grey", lw=0.5, ls=":")
+                if any(r["sigma50_status"] == "above" for r in sub):
+                    ax.axhline(SIGMA_ABOVE, color="grey", lw=0.5, ls=":")
             else:
-                ax.set_xlabel("median isometry defect δ")
+                ax.set_xlabel("median isometry defect δ (dashed line: the 0.05 threshold)")
             ax.axvline(0.05, color="grey", lw=0.5, ls="--")
     cbar = fig.colorbar(sc, ax=axes, shrink=0.8)
     cbar.set_label("log₁₀ λ  (λ = 0 shown at −2.5)")
@@ -128,8 +138,8 @@ def verdict(rows, schedule) -> bool:
     lines += ["## 2. Free arm reaches δ ≈ 0", "",
               "Prediction: for some λ, most seeds (at least 3 of 5) have median δ < 0.05 at accuracy > 99%, loop eigenvalue "
               "moduli within 0.05 of 1, and both holonomy tests under 0.05.", "",
-              "| λ | seeds passing | median δ (median over seeds) | lowest δ | accuracy at 200 steps (median) | mean tanh′ (median) | readout norm (median) |",
-              "|---|---|---|---|---|---|---|"]
+              "Columns after the first two are medians over the five seeds.", "",
+              HEADER, "|---|---|---|---|---|---|---|---|---|---|"]
     best = 0
     table = {}
     for arm in ARMS:
@@ -139,7 +149,9 @@ def verdict(rows, schedule) -> bool:
             n = sum(is_isometric(r) for r in sub)
             med = lambda k: float(np.median([r[k] for r in sub]))
             table[arm].append(f"| {lam:g} | {n} of {len(sub)} | {med('delta'):.4f} | {min(r['delta'] for r in sub):.4f} | "
-                              f"{med('accuracy_at_200_steps'):.3f} | {med('tanh_slope_mean'):.2f} | {med('readout_norm'):.2f} |")
+                              f"{med('q_eig_min'):.2f}–{med('q_eig_max'):.2f} | {med('fisher_orthogonality'):.2f} | "
+                              f"{med('accuracy_at_200_steps'):.3f} | {sum(sigma_rank(r) for r in sub) / len(sub):.3f} | "
+                              f"{med('tanh_slope_mean'):.2f} | {med('readout_norm'):.2f} |")
             if arm == "free":
                 best = max(best, n)
     ok["free arm reaches δ < 0.05"] = best >= 3
@@ -160,8 +172,7 @@ def verdict(rows, schedule) -> bool:
     capped = [r for r in rows if r["arm"] == "capped" and r["accuracy"] > 0.99]
     low = min(capped, key=lambda r: r["delta"]) if capped else None
     lines += ["## 4. Capped readout (no prediction)", "",
-              "| λ | seeds passing | median δ (median over seeds) | lowest δ | accuracy at 200 steps (median) | mean tanh′ (median) | readout norm (median) |",
-              "|---|---|---|---|---|---|---|"] + table["capped"] + [""]
+              HEADER, "|---|---|---|---|---|---|---|---|---|---|"] + table["capped"] + [""]
     if low:
         lines += [f"Lowest median δ at accuracy > 99%: {low['delta']:.4f} (λ = {low['lam']:g}, seed {low['seed']}, "
                   f"mean tanh′ {low['tanh_slope_mean']:.2f}).", ""]

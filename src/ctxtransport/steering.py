@@ -1,0 +1,155 @@
+"""The payoff test: does a steering vector keep its effect when it is transported by the model's own Jacobians?
+
+A steering vector is fitted at one visited state, then applied after t further
+tokens either transported (pushed through the state-update Jacobians along the
+way) or fixed (the same vector everywhere). The effect is the KL divergence
+between the steered and unsteered output distributions.
+"""
+
+from __future__ import annotations
+
+import math
+
+import torch
+
+from . import geometry, tasks
+
+EPS_SMALL = math.sqrt(2e-4)  # KL about 1e-4 nat at the base state
+EPS_LARGE = math.sqrt(0.6)  # KL about 0.3 nat at the base state, in the quadratic approximation
+
+
+def _kl_steered(model, h, u):
+    """KL(p(h + u) || p(h)) per row."""
+    lp, lq = torch.log_softmax(model.logits(h + u), dim=-1), torch.log_softmax(model.logits(h), dim=-1)
+    return (lp.exp() * (lp - lq)).sum(dim=-1)
+
+
+def _quad(f, u):
+    return 0.5 * torch.einsum("ni,nij,nj->n", u, f, u)
+
+
+def _cosine(a, b):
+    return (a * b).sum(dim=-1) / (a.norm(dim=-1) * b.norm(dim=-1)).clamp(min=1e-300)
+
+
+def _steering_vector(model, basis, h, target: int):
+    """Natural gradient in D toward output `target`, scaled to unit Fisher norm. h: (n, d)."""
+    weight = model.readout_weight
+    f = geometry.fisher(weight, model.logits(h))
+    v_basis = geometry.whitened_basis(f, basis)  # (n, d, r)
+    p = torch.softmax(model.logits(h), dim=-1)
+    onehot = torch.zeros_like(p)
+    onehot[:, target] = 1.0
+    grad = (onehot - p) @ weight  # gradient of log p(target | h)
+    v = torch.einsum("nir,njr,nj->ni", v_basis, v_basis, grad)
+    return v / (2 * _quad(f, v)).sqrt().unsqueeze(-1)
+
+
+@torch.no_grad()
+def steering_run(model, task: tasks.Task, basis: torch.Tensor, n_traj: int = 256, burn: int = 12, horizon: int = 50,
+                 seed: int = 0, target: int = 0) -> dict:
+    """Transported against fixed steering along random trajectories that start from visited states.
+
+    Base states are visited states whose task state is the start state (+z); the
+    vector points toward output `target` (+x, a neighbouring face). Returns, per
+    step t = 0..horizon, means over trajectories of log KL for both kinds of
+    vector at both scales, and the direction check.
+    """
+    assert task.is_group
+    with model.cached():
+        generator = torch.Generator().manual_seed(seed)
+        tokens, states = tasks.sample(task, 12 * n_traj, burn, generator)
+        keep = torch.nonzero(states[:, -1] == task.start).squeeze(-1)[:n_traj]
+        assert len(keep) == n_traj
+        h = model.run(tokens[keep])[:, -1]
+        weight = model.readout_weight
+        v = _steering_vector(model, basis, h, target)
+        u = v.clone()
+        dp0 = torch.einsum("nab,bi,ni->na", geometry.output_cov(model.logits(h)), weight, v)
+        ratio = _kl_steered(model, h, 2 * EPS_SMALL * v) / _kl_steered(model, h, EPS_SMALL * v)
+        walk = torch.randint(0, task.n_tokens, (n_traj, horizon), generator=generator)
+        mul, perm = torch.as_tensor(tasks.LEFT_MUL), torch.as_tensor(tasks.ELEMENT_PERM)
+        g = torch.zeros(n_traj, dtype=torch.int64)
+        keys = ("quad_transported", "quad_fixed", "kl_small_transported", "kl_small_fixed", "kl_large_transported",
+                "kl_large_fixed", "cos_transported", "cos_fixed")
+        out = {k: [] for k in keys}
+        for t in range(horizon + 1):
+            f = geometry.fisher(weight, model.logits(h))
+            cov = geometry.output_cov(model.logits(h))
+            expected = torch.zeros_like(dp0).scatter_(1, perm[g], dp0)  # the original effect, carried by the rotation so far
+            for name, vec in (("transported", u), ("fixed", v)):
+                out[f"quad_{name}"].append(_quad(f, vec).log().mean())
+                out[f"kl_small_{name}"].append(_kl_steered(model, h, EPS_SMALL * vec).clamp(min=1e-300).log().mean())
+                out[f"kl_large_{name}"].append(_kl_steered(model, h, EPS_LARGE * vec).clamp(min=1e-300).log().mean())
+                out[f"cos_{name}"].append(_cosine(torch.einsum("nab,bi,ni->na", cov, weight, vec), expected).mean())
+            if t < horizon:
+                tok = walk[:, t]
+                h = model.step(h, tok)
+                u = model.transport(h, tok, u.unsqueeze(-1)).squeeze(-1)
+                g = mul[tok, g]
+    result = {k: [float(x) for x in vals] for k, vals in out.items()}
+    result["quadratic_ratio"] = float(ratio.mean())
+    return result
+
+
+def slope(log_values, start: int = 0) -> float:
+    """Least-squares slope of mean log KL against step."""
+    y = torch.tensor(log_values[start:])
+    x = torch.arange(len(y), dtype=y.dtype)
+    x = x - x.mean()
+    return float((x * (y - y.mean())).sum() / (x * x).sum())
+
+
+def predicted_slope(q_eigs: torch.Tensor, n_dir: int = 64, seed: int = 0) -> float:
+    """The one-step change in log KL that the measured Q predicts for a randomly oriented vector in D.
+
+    For a unit vector u in the Fisher-orthonormal basis, one step multiplies the KL
+    by u^T Q u. This averages log(u^T Q u) over visited (state, token) pairs and
+    over directions u uniform on the sphere; it uses only Q's eigenvalues.
+    """
+    generator = torch.Generator().manual_seed(seed)
+    u = torch.randn(q_eigs.shape[0], n_dir, q_eigs.shape[1], generator=generator)
+    u = u / u.norm(dim=-1, keepdim=True)
+    return float((u ** 2 * q_eigs.clamp(min=1e-300).unsqueeze(1)).sum(dim=-1).log().mean())
+
+
+@torch.no_grad()
+def two_paths(model, task: tasks.Task, basis: torch.Tensor, fbar: torch.Tensor, min_between: float, n: int = 64,
+              burn: int = 12, seed: int = 0, target: int = 0) -> dict:
+    """Carry one steering vector from +z back to +z along three loops that differ by a rotation about z.
+
+    The loops apply 0, 1 and 2 quarter turns about the marked axis. Where the
+    property holds the three transported vectors have the same KL and push toward
+    +x, +y and -x respectively: holonomy, not error.
+    """
+    loops = {"x then x^-1 (no turn)": [0, 1], "z (quarter turn)": [4], "z z (half turn)": [4, 4]}
+    expected = {"x then x^-1 (no turn)": 0, "z (quarter turn)": 2, "z z (half turn)": 1}
+    with model.cached():
+        generator = torch.Generator().manual_seed(seed)
+        tokens, states = tasks.sample(task, 12 * n, burn, generator)
+        keep = torch.nonzero(states[:, -1] == task.start).squeeze(-1)[:n]
+        h0 = model.run(tokens[keep])[:, -1]
+        weight = model.readout_weight
+        v = _steering_vector(model, basis, h0, target)
+        kl0 = _quad(geometry.fisher(weight, model.logits(h0)), v)
+        out = {}
+        for name, word in loops.items():
+            h, u = h0, v
+            for t in word:
+                tok = torch.full((n,), t, dtype=torch.int64)
+                h = model.step(h, tok)
+                u = model.transport(h, tok, u.unsqueeze(-1)).squeeze(-1)
+            dp = torch.einsum("nab,bi,ni->na", geometry.output_cov(model.logits(h)), weight, u)
+            gap = torch.einsum("ni,ij,nj->n", h - h0, fbar, h - h0).clamp(min=0).sqrt() / min_between
+            out[name] = {
+                "kl_ratio_to_original": float((_quad(geometry.fisher(weight, model.logits(h)), u) / kl0).median()),
+                "pushes_toward": tasks_output_name(int(dp.mean(dim=0).argmax())),
+                "expected": tasks_output_name(expected[name]),
+                "share_pushing_toward_expected": float((dp.argmax(dim=-1) == expected[name]).double().mean()),
+                "return_gap_over_between_state_distance": float(gap.median()),
+            }
+    return out
+
+
+def tasks_output_name(index: int) -> str:
+    return ("+x", "-x", "+y", "-y", "+z", "-z")[index]
