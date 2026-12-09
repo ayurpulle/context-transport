@@ -22,11 +22,11 @@ def test_base_stage_solves_the_task_and_penalty_lowers_the_defect_under_a_readou
             sub, _, _ = geometry.model_subspace(model, cents["centroids"])
             return float(geometry.step_metrics(model, sub.basis, data["h"], data["tok"])["delta"].median())
 
-    before, cap = median_defect(), float(model.readout_weight.norm())
+    before, cap = median_defect(), float(model.readout_weight.detach().norm())
     plog = train.train_penalty(model, cfg)
     assert plog[-1]["penalty"] < plog[0]["penalty"]
     assert median_defect() < before
-    assert float(model.readout_weight.norm()) <= cap * (1 + 1e-9)
+    assert float(model.readout_weight.detach().norm()) <= cap * (1 + 1e-9)
     assert max(row["readout_norm"] for row in plog) <= cap * (1 + 1e-9)
 
 

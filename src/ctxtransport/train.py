@@ -104,7 +104,7 @@ def train_penalty(model, cfg: Config, log_every: int = 100):
     opt = torch.optim.Adam([p for p in model.parameters() if p.requires_grad], lr=cfg.penalty_lr)
     decay = (cfg.penalty_lr_final / cfg.penalty_lr) ** (1 / max(cfg.penalty_steps - 1, 1))
     sched = torch.optim.lr_scheduler.ExponentialLR(opt, gamma=decay)
-    cap = float(model.readout_weight.norm()) if cfg.cap_readout else None
+    cap = float(model.readout_weight.detach().norm()) if cfg.cap_readout else None
     basis, log = None, []
     for step in range(cfg.penalty_steps):
         if cfg.lam > 0 and step % cfg.basis_every == 0:
