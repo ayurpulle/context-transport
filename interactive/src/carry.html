@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Carry a steering vector, or keep it fixed</title>
+<style>
+  :root {
+    --host-bg: var(--background);
+    --bg: var(--host-bg, #ffffff);
+    --ink: var(--foreground, #1b1d21);
+    --muted-ink: color-mix(in srgb, var(--ink) 78%, var(--bg));
+    --base: max(13px, var(--font-size, 15px));
+    --t-head: calc(var(--base) * 1.5);
+    --t-sub: calc(var(--base) * 1.15);
+    --t-small: max(13px, calc(var(--base) * 0.9));
+    --line: color-mix(in srgb, var(--ink) 16%, var(--bg));
+    --tint: color-mix(in srgb, var(--ink) 4%, var(--bg));
+    /* Fixed, not the host's chart colours: the two vectors must stay clearly apart in every theme. */
+    --carried: #3b82f6;
+    --unchanged: #e08a00;
+    --carried-ink: color-mix(in srgb, var(--carried) 60%, var(--ink));
+    --unchanged-ink: color-mix(in srgb, var(--unchanged) 55%, var(--ink));
+    --bad: var(--destructive, #b3261e);
+    --bad-ink: color-mix(in srgb, var(--bad) 55%, var(--ink));
+    --sans: var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);
+    --corner: var(--radius, 8px);
+    --cube: 112px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  *:focus:not(:focus-visible) { outline: none; }
+  html { background: var(--bg); color: var(--ink); font: 400 var(--base) / 1.45 var(--sans); }
+  body { margin: 0; padding: clamp(24px, 4vw, 48px); }
+  main { max-width: 1080px; margin: 0 auto; }
+  h1 { font-size: var(--t-head); line-height: 1.2; margin: 0 0 6px; font-weight: 650; }
+  h2 { font-size: var(--base); margin: 0 0 6px; font-weight: 650; }
+  p { margin: 0; }
+  .lede { color: var(--muted-ink); max-width: 72ch; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 6px; }
+  button {
+    font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+    border-radius: var(--corner); padding: 6px 12px; cursor: pointer; min-height: 34px;
+  }
+  button:hover { background: var(--tint); }
+  button:focus-visible { outline: 2px solid var(--carried); outline-offset: 2px; }
+  button[aria-pressed="true"], button[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  #blurb { color: var(--muted-ink); min-height: 1.5em; }
+  .grid { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 24px; margin-top: 16px; align-items: start; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .stage { height: 300px; perspective: 900px; display: grid; place-items: center; background: var(--tint); border-radius: var(--corner); overflow: hidden; position: relative; }
+  .overlay { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+  .scene { position: relative; width: 0; height: 0; transform-style: preserve-3d; transform: rotateX(-24deg) rotateY(-34deg); }
+  .cube { position: absolute; transform-style: preserve-3d; }
+  @media (prefers-reduced-motion: no-preference) { .cube { transition: transform 0.38s ease; } }
+  .face {
+    position: absolute; width: var(--cube); height: var(--cube); left: calc(var(--cube) / -2); top: calc(var(--cube) / -2);
+    background: color-mix(in srgb, var(--ink) 7%, transparent); border: 1.5px solid color-mix(in srgb, var(--ink) 50%, var(--bg));
+  }
+  .face.marked { background: color-mix(in srgb, var(--ink) 80%, var(--bg)); }
+  .face svg { width: 100%; height: 100%; display: block; }
+  .arrow-line { stroke: var(--carried); stroke-width: 9; stroke-linecap: round; fill: none; }
+  .arrow-head { fill: var(--carried); }
+  .axis { position: absolute; height: 1px; width: 300px; left: -150px; top: 0; background: color-mix(in srgb, var(--ink) 30%, var(--bg)); }
+  .dir {
+    position: absolute; width: 44px; margin-left: -22px; margin-top: -13px; text-align: center; white-space: nowrap; font-size: var(--t-small); line-height: 22px;
+    border-radius: 12px; border: 2px solid transparent; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums;
+  }
+  .dir.answer { background: var(--ink); color: var(--bg); font-weight: 650; }
+  .dir.carried { box-shadow: 0 0 0 2.5px var(--carried); }
+  .dir.unchanged { border-color: var(--unchanged); border-style: dashed; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--t-small); margin-top: 8px; }
+  .key { display: inline-block; width: 22px; height: 14px; border-radius: 8px; vertical-align: -2px; margin-right: 5px; border: 2px solid transparent; }
+  .key.answer { background: var(--ink); }
+  .key.carried { box-shadow: inset 0 0 0 2.5px var(--carried); }
+  .key.unchanged { border-color: var(--unchanged); border-style: dashed; }
+  [hidden] { display: none !important; }
+  .controls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  #status { margin-top: 10px; font-size: var(--t-small); color: var(--muted-ink); min-height: 2.9em; }
+  .panels { display: grid; gap: 14px; }
+  .panel { border: 1px solid var(--line); border-radius: var(--corner); padding: 12px 14px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 520px) { .pair { grid-template-columns: 1fr; } }
+  .panel.carried { border-top: 3px solid var(--carried); }
+  .panel.unchanged { border-top: 3px solid var(--unchanged); }
+  .bars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; height: 64px; position: relative; margin-top: 8px; }
+  .bars.diverging::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line); }
+  .col { position: relative; }
+  .bar { position: absolute; left: 12%; right: 12%; border-radius: 2px; background: color-mix(in srgb, var(--ink) 55%, var(--bg)); }
+  .panel.carried .bar { background: var(--carried); }
+  .panel.unchanged .bar { background: var(--unchanged); }
+  .bars.gone .bar { opacity: 0.25; }
+  .ticks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; font-size: var(--t-small); text-align: center; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .ticks .hit { font-weight: 700; text-decoration: underline; }
+  .fact { margin-top: 8px; font-size: var(--t-small); }
+  .fact b { font-size: var(--base); }
+  .ok { color: var(--carried-ink); font-weight: 650; }
+  .miss { color: var(--bad-ink); font-weight: 650; }
+  .trace { width: 100%; height: auto; display: block; margin-top: 4px; }
+  .trace .gridline { stroke: var(--line); stroke-width: 1; }
+  .trace text { fill: var(--muted-ink); font-size: 13px; font-family: var(--sans); }
+  .trace .c { stroke: var(--carried); fill: none; stroke-width: 2.5; }
+  .trace .u { stroke: var(--unchanged); fill: none; stroke-width: 2.5; stroke-dasharray: 6 4; }
+  .trace .cl { fill: var(--carried-ink); font-weight: 650; }
+  .trace .ul { fill: var(--unchanged-ink); font-weight: 650; }
+  table { border-collapse: collapse; width: 100%; font-size: var(--t-small); margin-top: 6px; }
+  th, td { text-align: left; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 650; }
+  td.todo { color: var(--muted-ink); }
+  .note { font-size: var(--t-small); color: var(--muted-ink); margin-top: 14px; max-width: 80ch; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="title"></h1>
+    <p class="lede" id="lede"></p>
+  </header>
+  <div class="tabs" id="tabs" role="group" aria-label="Network"></div>
+  <p id="blurb"></p>
+  <div class="grid">
+    <section>
+      <div class="stage" aria-hidden="true"><div class="scene" id="scene"></div><div class="overlay" id="overlay"></div></div>
+      <div class="legend">
+        <span><span class="key answer"></span>marked face points here</span>
+        <span><span class="key carried"></span>painted arrow points here</span>
+        <span><span class="key unchanged"></span>vector was aimed here</span>
+      </div>
+      <div id="routes"></div>
+      <div class="controls" id="turns" role="group" aria-label="Turn the cube"></div>
+      <div class="row" id="actions"></div>
+      <p id="status" aria-live="polite"></p>
+    </section>
+    <section class="panels">
+      <div class="panel" id="looptable" hidden></div>
+      <div class="pair">
+        <div class="panel carried">
+          <h2>Vector carried by the network</h2>
+          <div class="bars diverging" id="c-bars"></div><div class="ticks" id="c-ticks"></div>
+          <p class="fact" id="c-fact"></p>
+        </div>
+        <div class="panel unchanged">
+          <h2>Same vector, unchanged</h2>
+          <div class="bars diverging" id="u-bars"></div><div class="ticks" id="u-ticks"></div>
+          <p class="fact" id="u-fact"></p>
+        </div>
+      </div>
+      <div class="panel" id="tracepanel">
+        <h2>Strength of each vector's effect since it was fitted</h2>
+        <svg class="trace" id="trace" viewBox="0 0 640 176" role="img" aria-label="Strength of the carried and unchanged vectors against tokens since fitting"></svg>
+      </div>
+      <div class="panel">
+        <h2>What the network says</h2>
+        <div class="bars" id="p-bars"></div><div class="ticks" id="p-ticks"></div>
+        <p class="fact" id="p-fact"></p>
+      </div>
+    </section>
+  </div>
+  <p class="note" id="note"></p>
+</main>
+<script>
+/*__CORE__*/
+</script>
+<script>
+const DATA = /*__DATA__*/;
+const MODE = "__MODE__";
+const NAMES = ["+x", "−x", "+y", "−y", "+z", "−z"];
+const TURNS = ["x +90°", "x −90°", "y +90°", "y −90°", "z +90°", "z −90°"];
+const ROUTES = [
+  { name: "Turn about x, then turn back", tokens: [0, 1] },
+  { name: "One quarter turn about z", tokens: [4] },
+  { name: "Two quarter turns about z", tokens: [4, 4] },
+];
+const $ = (id) => document.getElementById(id);
+const models = DATA.models.map((m) => new CT.Model(m));
+let current = Math.max(0, models.findIndex((m) => m.key === "orthogonal"));
+let walk = new CT.Walk(DATA.task, models[current]);
+let busy = false;
+const loopResults = [null, null, null];
+
+$("title").textContent = MODE === "loops" ? "Three ways home, three different vectors" : "Carry a steering vector, or keep it fixed";
+$("lede").textContent = MODE === "loops"
+  ? "Each route turns the cube and brings the marked face back to where it started. The network ends in the same state every time. Watch where the carried vector points when it gets back."
+  : "Turn the cube. A steering vector was fitted at the start, aimed at +x. One copy is pushed through the network's own Jacobians as it reads each turn; the other is left alone. The bars show what each copy does to the network's output.";
+$("note").textContent = "These are the trained networks from the repository, running in your browser. The cube shows the task; the bars are computed from the network's state. Strength is the vector's squared length in the output Fisher metric, which is twice the KL divergence it causes per unit of scale squared. Bars for the two vectors show the first-order change in each output probability, scaled to the largest.";
+
+// ---------------------------------------------------------------- cube
+const scene = $("scene");
+const CSS_OF_LAB = [[1, 0, 0], [0, 0, -1], [0, 1, 0]]; // css x = lab x, css y = -lab z (screen down), css z = lab y
+const size = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--cube"));
+["", "rotateY(90deg)", "rotateZ(90deg)"].forEach((t) => {
+  const a = document.createElement("div");
+  a.className = "axis";
+  a.style.transform = t;
+  scene.appendChild(a);
+});
+const cube = document.createElement("div");
+cube.className = "cube";
+const faces = ["translateZ(H)", "rotateY(180deg) translateZ(H)", "rotateY(90deg) translateZ(H)", "rotateY(-90deg) translateZ(H)",
+  "rotateX(90deg) translateZ(H)", "rotateX(-90deg) translateZ(H)"];
+faces.forEach((t, i) => {
+  const f = document.createElement("div");
+  f.className = "face" + (i === 4 ? " marked" : "");
+  f.style.transform = t.replace("H", size / 2 + "px");
+  if (i === 4) f.innerHTML = '<svg viewBox="0 0 100 100"><path class="arrow-line" d="M26 50 H66"/><path class="arrow-head" d="M62 32 L88 50 L62 68 Z"/></svg>';
+  cube.appendChild(f);
+});
+scene.appendChild(cube);
+const dirLabels = DATA.task.normals.map((n, i) => {
+  const el = document.createElement("div");
+  el.className = "dir";
+  el.textContent = NAMES[i];
+  // Labels sit in a flat layer above the cube, at the projected position of each lab direction, so none is hidden.
+  const [x, y, z] = CT.matVec(CSS_OF_LAB, n).map((v) => v * 128);
+  const yaw = (-34 * Math.PI) / 180, pitch = (-24 * Math.PI) / 180;
+  const x1 = x * Math.cos(yaw) + z * Math.sin(yaw), z1 = -x * Math.sin(yaw) + z * Math.cos(yaw);
+  const y1 = y * Math.cos(pitch) - z1 * Math.sin(pitch);
+  el.style.left = x1.toFixed(1) + "px";
+  el.style.top = y1.toFixed(1) + "px";
+  $("overlay").appendChild(el);
+  return el;
+});
+function showCube() {
+  const m = CT.matMul(CT.matMul(CSS_OF_LAB, walk.rot), CT.transpose(CSS_OF_LAB));
+  cube.style.transform = `matrix3d(${m[0][0]},${m[1][0]},${m[2][0]},0,${m[0][1]},${m[1][1]},${m[2][1]},0,${m[0][2]},${m[1][2]},${m[2][2]},0,0,0,0,1)`;
+  dirLabels.forEach((el, i) => {
+    el.classList.toggle("answer", i === walk.answer);
+    el.classList.toggle("carried", i === walk.arrow);
+    el.classList.toggle("unchanged", i === walk.target);
+  });
+}
+
+// ---------------------------------------------------------------- controls
+models.forEach((m, i) => {
+  const b = document.createElement("button");
+  b.textContent = m.label;
+  b.addEventListener("click", () => { if (!busy) { current = i; restart(); } });
+  $("tabs").appendChild(b);
+});
+TURNS.forEach((label, tok) => {
+  const b = document.createElement("button");
+  b.textContent = label;
+  b.setAttribute("aria-label", `Turn the cube ${label.includes("+") ? "a quarter turn" : "a quarter turn backwards"} about ${label[0]}`);
+  b.addEventListener("click", () => { if (!busy) { walk.press(tok); render(); } });
+  $("turns").appendChild(b);
+});
+function action(label, fn) {
+  const b = document.createElement("button");
+  b.textContent = label;
+  b.addEventListener("click", () => { if (!busy) fn(); });
+  $("actions").appendChild(b);
+}
+function play(tokens, done) {
+  busy = true;
+  setDisabled(true);
+  let i = 0;
+  const tick = () => {
+    if (i < tokens.length) {
+      walk.press(tokens[i++]);
+      render();
+      setTimeout(tick, 520);
+    } else {
+      busy = false;
+      setDisabled(false);
+      if (done) done();
+    }
+  };
+  setTimeout(tick, 150);
+}
+function setDisabled(flag) { document.querySelectorAll("button").forEach((b) => { b.disabled = flag; }); }
+if (MODE === "loops") {
+  const wrap = $("routes");
+  wrap.className = "row";
+  ROUTES.forEach((route, i) => {
+    const b = document.createElement("button");
+    b.textContent = route.name;
+    b.addEventListener("click", () => {
+      if (busy) return;
+      walk.reset();
+      render();
+      play(route.tokens, () => { loopResults[i] = walk.history[walk.history.length - 1]; renderLoops(); });
+    });
+    wrap.appendChild(b);
+  });
+  $("looptable").hidden = false;
+  $("turns").hidden = true;      // the three routes are the whole experiment here
+  $("tracepanel").hidden = true;
+} else {
+  action("10 random turns", () => play(Array.from({ length: 10 }, () => Math.floor(Math.random() * 6))));
+  action("Fit a new vector here", () => { walk.refit(); render(); });
+}
+action("Start again", restart);
+function restart() {
+  walk = new CT.Walk(DATA.task, models[current]);
+  loopResults.fill(null);
+  render();
+  if (MODE === "loops") renderLoops();
+}
+
+// ---------------------------------------------------------------- readouts
+function percent(x) {
+  if (x >= 0.995 && x < 1.005) return "100%";
+  if (x >= 0.1) return Math.round(x * 100) + "%";
+  if (x >= 0.001) return (x * 100).toFixed(1) + "%";
+  if (x >= 1e-6) return (x * 100).toPrecision(1).replace(/\.?0+$/, "") + "%";
+  return "under 0.0001%";
+}
+function bars(id, values, diverging, gone) {
+  const el = $(id + "-bars");
+  el.classList.toggle("gone", !!gone);
+  const scale = Math.max(...values.map(Math.abs), 1e-300);
+  el.innerHTML = values.map((v) => {
+    const h = diverging ? (Math.abs(v) / scale) * 48 : v * 100;
+    const pos = diverging ? (v >= 0 ? `bottom:50%;height:${h}%` : `top:50%;height:${h}%`) : `bottom:0;height:${h}%`;
+    return `<div class="col"><div class="bar" style="${pos}"></div></div>`;
+  }).join("");
+}
+function ticks(id, hit) {
+  $(id + "-ticks").innerHTML = NAMES.map((n, i) => `<span class="${i === hit ? "hit" : ""}">${n}</span>`).join("");
+}
+function vectorFact(id, m, shouldPush) {
+  const gone = m.strength < 1e-6;
+  bars(id, m.dp, true, gone);
+  ticks(id, gone ? -1 : m.pushes);
+  const verdict = gone ? `<span class="miss">Its effect has all but vanished.</span>`
+    : m.pushes === shouldPush ? `<span class="ok">Pushes toward ${NAMES[m.pushes]}, where the painted arrow points.</span>`
+      : `<span class="miss">Pushes toward ${NAMES[m.pushes]}. The painted arrow points to ${NAMES[shouldPush]}.</span>`;
+  $(id + "-fact").innerHTML = `${verdict}<br>Strength <b>${percent(m.strength)}</b> of when it was fitted. Agreement with the original effect, turned with the cube: <b>${m.match.toFixed(2)}</b>.`;
+}
+function trace() {
+  // Drawn at the element's own pixel width, so the labels stay at their set size on a narrow screen.
+  const width = Math.max(300, $("trace").clientWidth || 640);
+  if ($("tracepanel").hidden) return;
+  $("trace").setAttribute("viewBox", `0 0 ${width} 176`);
+  const hist = walk.history, n = Math.max(20, hist.length - 1), x1 = width - 84;
+  const X = (t) => 64 + (t / n) * (x1 - 64), Y = (s) => 12 + ((2 - Math.max(-8, Math.min(2, Math.log10(Math.max(s, 1e-300))))) / 10) * 130;
+  const labels = [[2, "100×"], [0, "100%"], [-2, "1%"], [-4, "0.01%"], [-6, "0.0001%"], [-8, "lower"]];
+  let svg = labels.map(([e, text]) => `<line class="gridline" x1="64" x2="${x1}" y1="${Y(10 ** e)}" y2="${Y(10 ** e)}"/><text x="58" y="${Y(10 ** e) + 4}" text-anchor="end">${text}</text>`).join("");
+  const path = (key) => hist.map((m, t) => `${t ? "L" : "M"}${X(t).toFixed(1)} ${Y(m[key].strength).toFixed(1)}`).join(" ");
+  svg += `<path class="u" d="${path("unchanged")}"/><path class="c" d="${path("carried")}"/>`;
+  const last = hist[hist.length - 1], t = hist.length - 1;
+  let yc = Y(last.carried.strength), yu = Y(last.unchanged.strength);
+  if (Math.abs(yc - yu) < 15) { const mid = (yc + yu) / 2, up = yc <= yu; yc = mid + (up ? -8 : 8); yu = mid + (up ? 8 : -8); }
+  svg += `<text class="cl" x="${X(t) + 6}" y="${yc + 4}">carried</text><text class="ul" x="${X(t) + 6}" y="${yu + 4}">unchanged</text>`;
+  svg += `<text x="64" y="170">0</text><text x="${X(n)}" y="170" text-anchor="end">${n} tokens since fitting</text>`;
+  $("trace").innerHTML = svg;
+}
+function renderLoops() {
+  const rows = ROUTES.map((route, i) => {
+    const r = loopResults[i];
+    const cells = r ? `<td><b>${r.carried.strength < 1e-6 ? "nothing: the effect has vanished" : NAMES[r.carried.pushes]}</b></td><td>${percent(r.carried.strength)}</td><td>${NAMES[r.says]}</td>`
+      : `<td class="todo" colspan="3">Press the route to try it.</td>`;
+    return `<tr><td>${route.name}</td>${cells}</tr>`;
+  }).join("");
+  $("looptable").innerHTML = `<h2>The carried vector, back at the start</h2><table><thead><tr><th>Route</th><th>Now pushes toward</th><th>Strength</th><th>Network says</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function render() {
+  const m = models[current], now = walk.history[walk.history.length - 1];
+  document.querySelectorAll("#tabs button").forEach((b, i) => b.setAttribute("aria-pressed", i === current));
+  const defect = m.defect < 1e-9 ? "0, to rounding error" : m.defect < 0.001 ? m.defect.toFixed(5) : m.defect.toFixed(m.defect < 0.1 ? 3 : 2);
+  $("blurb").textContent = `${m.blurb} Isometry defect δ = ${defect}.`;
+  showCube();
+  bars("p", now.p, false);
+  ticks("p", now.says);
+  $("p-fact").innerHTML = now.says === now.answer ? `It says <b>${NAMES[now.says]}</b>, which is where the marked face points.`
+    : `<span class="miss">It says ${NAMES[now.says]}, but the marked face points ${NAMES[now.answer]}.</span>`;
+  vectorFact("c", now.carried, now.shouldPush);
+  vectorFact("u", now.unchanged, now.shouldPush);
+  trace();
+  const home = now.answer === DATA.task.start && walk.sinceFit > 0;
+  $("status").textContent = `${walk.sinceFit} token${walk.sinceFit === 1 ? "" : "s"} since the vector was fitted.` +
+    (home ? ` The marked face is back at ${NAMES[DATA.task.start]}.` : "") +
+    (walk.steps > 24 ? " The networks were trained on sequences of 24 tokens; this walk is now longer than that." : "");
+}
+render();
+if (MODE === "loops") renderLoops();
+window.addEventListener("resize", trace);
+</script>
+</body>
+</html>

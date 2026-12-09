@@ -32,6 +32,16 @@ Ranges are over five seeds (and over seven penalty strengths for the penalised r
 
 `PLAN.md` holds the full plan, the frozen predictions, every change made to them and why, and a list of what was unexpected. `results/m3/verdict.md` and `results/m5/verdict.md` give the per-seed tables.
 
+## Interactive figures
+
+Three self-contained pages in `interactive/` run the trained networks in the browser. Open them from a local clone; nothing is fetched.
+
+- `interactive/carry.html`: turn the cube and compare a steering vector carried by the network's Jacobians with the same vector left unchanged, in four networks.
+- `interactive/loops.html`: carry one vector round three loops that return to the same state, and see where it points when it gets back.
+- `interactive/runs.html`: all 80 runs of the tanh sweep, by isometry defect against noise tolerance, long-run accuracy, linearity and readout size.
+
+`uv run python scripts/build_interactive.py` rebuilds them from the checkpoints, and `node scripts/check_interactive.mjs` checks that the JavaScript reproduces the Python implementation (it agrees to 4e-7 over a 40-token walk in each network).
+
 ## The measurement
 
 For a state h, token x and next state h′ = Φ(h, x):
@@ -73,7 +83,8 @@ src/ctxtransport/
   evaluate.py    everything reported for one model
   steering.py    transported against fixed steering vectors
   runner.py      parallel, resumable jobs
-scripts/         one entry point per milestone
+scripts/         one entry point per milestone, plus the build and check for the interactive figures
+interactive/     the interactive figures, their source and data
 tests/           58 tests; the hand-built models give known answers
 results/         metrics, figures and verdicts for each milestone
 ```
