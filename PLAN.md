@@ -175,7 +175,7 @@ graph LR
 - [x] M3 free tanh organism, penalty sweep, cost — 9 Dec 2026. 80 runs; `results/m3/verdict.md`. λ = 0 contracts (holds); free arm reaches δ < 0.05 (fails: lowest δ in any run 0.060, lowest median over seeds 0.064); robustness falls with δ (holds, Spearman 0.81); capped arm lowest δ 0.134.
 - [x] M4 negative control — 9 Dec 2026. All 5 seeds: accuracy 100%, median δ on reset tokens 0.9999 or more (`results/m4/summary.json`).
 - [x] M5 payoff test — 9 Dec 2026. 25 models in five groups; `results/m5/verdict.md`. Orthogonal models: flat and direction-preserving (holds). No-penalty tanh: fast decay (holds). Every tanh group: slope over 50 tokens is not within 0.02 of the slope Q predicts, and the transported effect is not the rotated original (fails). Quadratic-regime check fails as written.
-- [x] Independent code review and full reproduction from a fresh clone — 9 Dec 2026. See the decision log.
+- [x] Independent code review and full reproduction from a fresh clone — 9 Dec 2026. Every model was retrained from nothing in a fresh clone; all 131 result files match the committed ones to a relative 1e-6, and both verdict files match word for word. See the decision log for what the review changed.
 
 **Surprises**
 
