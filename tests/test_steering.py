@@ -58,3 +58,37 @@ def test_two_paths_give_equal_kl_and_rotated_targets():
 def test_large_vector_is_scaled_to_the_target_kl():
     _, run = _run(HandBuilt.cube(2.0))
     assert run["kl_large_transported"][0] == pytest.approx(math.log(steering.KL_LARGE), abs=0.05)
+
+
+def test_jacobian_transport_matches_a_real_perturbation_in_a_nonlinear_model():
+    """Perturb the state, run both copies forward, and compare with the vector pushed through the Jacobians.
+
+    The hand-built models are linear, where this is trivially true; an untrained tanh network is not.
+    """
+    from ctxtransport import geometry
+    from ctxtransport.organisms import TanhRNN
+
+    model = TanhRNN(n_tokens=6, d=12, seed=3)
+    g = torch.Generator().manual_seed(4)
+    with torch.no_grad():
+        tokens = torch.randint(0, 6, (16, 10), generator=g)
+        h = model.run(torch.randint(0, 6, (16, 5), generator=g))[:, -1]
+        u = torch.randn(16, 12, generator=g)
+        eps = 1e-5
+        h_pert = h + eps * u
+        for t in range(10):
+            tok = tokens[:, t]
+            h, h_pert = model.step(h, tok), model.step(h_pert, tok)
+            u = model.transport(h, tok, u.unsqueeze(-1)).squeeze(-1)
+            f = geometry.fisher(model.readout_weight, model.logits(h))
+            quad = 0.5 * eps ** 2 * torch.einsum("ni,nij,nj->n", u, f, u)
+            lp, lq = torch.log_softmax(model.logits(h_pert), -1), torch.log_softmax(model.logits(h), -1)
+            kl = (lp.exp() * (lp - lq)).sum(-1)
+            assert ((h_pert - h - eps * u).norm(dim=1) < 1e-3 * (eps * u).norm(dim=1)).all()
+            assert torch.allclose(kl, quad, rtol=2e-2)
+
+
+def test_slope_above_ignores_round_off():
+    values = [-1.0 * t for t in range(10)] + [-300.0, -250.0, -310.0]
+    assert steering.slope_above(values, floor=-20.0) == pytest.approx(-1.0)
+    assert steering.slope(values) < -10

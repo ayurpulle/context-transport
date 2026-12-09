@@ -2,13 +2,18 @@
  "predictions": {
   "quadratic regime (KL(2\u03b5)/KL(\u03b5) within 3.8\u20134.2, every model)": false,
   "orthogonal models flat (|slope| < 0.02)": true,
-  "orthogonal (M2, 6,000 steps): slope within 0.02 of the slope Q predicts": true,
-  "tanh, lowest \u03b4, free readout (\u03bb = 10): slope within 0.02 of the slope Q predicts": false,
-  "tanh, lowest \u03b4, capped readout (\u03bb = 10): slope within 0.02 of the slope Q predicts": false,
-  "tanh, lowest \u03b4 still accurate at 200 steps (free, \u03bb = 1): slope within 0.02 of the slope Q predicts": false,
+  "slope within 0.02 of the slope Q predicts \u2014 orthogonal (M2, 6,000 steps)": true,
+  "slope within 0.02 of the slope Q predicts \u2014 tanh, no penalty": false,
+  "slope within 0.02 of the slope Q predicts \u2014 tanh, lowest \u03b4, free readout (\u03bb = 10)": false,
+  "slope within 0.02 of the slope Q predicts \u2014 tanh, lowest \u03b4, capped readout (\u03bb = 10)": false,
+  "slope within 0.02 of the slope Q predicts \u2014 tanh, lowest \u03b4 with every seed accurate at 200 steps (free, \u03bb = 0.03)": false,
   "no-penalty models decay (slope < \u22120.05)": true,
-  "orthogonal models: transported effect is the rotated original (cosine > 0.95), fixed is lower": true,
-  "half-life within a factor 2 of the prediction, where both are defined": false,
+  "transported effect is the rotated original (cosine > 0.95) and fixed is lower \u2014 orthogonal (M2, 6,000 steps)": true,
+  "transported effect is the rotated original (cosine > 0.95) and fixed is lower \u2014 tanh, no penalty": false,
+  "transported effect is the rotated original (cosine > 0.95) and fixed is lower \u2014 tanh, lowest \u03b4, free readout (\u03bb = 10)": false,
+  "transported effect is the rotated original (cosine > 0.95) and fixed is lower \u2014 tanh, lowest \u03b4, capped readout (\u03bb = 10)": false,
+  "transported effect is the rotated original (cosine > 0.95) and fixed is lower \u2014 tanh, lowest \u03b4 with every seed accurate at 200 steps (free, \u03bb = 0.03)": false,
+  "half-life within a factor 2 of the prediction, where both are defined (10 of 25 models)": false,
   "slope separates the low-\u03b4 free models from the no-penalty models": true
  },
  "labels": {
@@ -16,6 +21,6 @@
   "tanh_lam0": "tanh, no penalty",
   "tanh_low_free": "tanh, lowest \u03b4, free readout (\u03bb = 10)",
   "tanh_low_capped": "tanh, lowest \u03b4, capped readout (\u03bb = 10)",
-  "tanh_low_stable": "tanh, lowest \u03b4 still accurate at 200 steps (free, \u03bb = 1)"
+  "tanh_low_stable": "tanh, lowest \u03b4 with every seed accurate at 200 steps (free, \u03bb = 0.03)"
  }
 }

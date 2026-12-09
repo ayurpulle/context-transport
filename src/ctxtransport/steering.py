@@ -27,6 +27,8 @@ def _kl_steered(model, h, u):
 def _scale_for_kl(model, h, v, target: float) -> float:
     """The scale eps at which the mean KL of steering by eps * v equals target, by bisection."""
     lo, hi = 1e-4, 10.0
+    if not float(_kl_steered(model, h, lo * v).mean()) < target < float(_kl_steered(model, h, hi * v).mean()):
+        raise ValueError(f"no scale between {lo} and {hi} gives a mean KL of {target}")
     for _ in range(60):
         mid = math.sqrt(lo * hi)
         if float(_kl_steered(model, h, mid * v).mean()) < target:
@@ -130,12 +132,23 @@ def slope(log_values, start: int = 0, stop: int | None = None) -> float:
     return float((x * (y - y.mean())).sum() / (x * x).sum())
 
 
+def slope_above(log_values, floor: float) -> float:
+    """Slope over the leading steps whose value is above floor: below it a directly computed KL is round-off."""
+    stop = next((i for i, x in enumerate(log_values) if x < floor), len(log_values))
+    return slope(log_values, stop=stop) if stop >= 3 else float("nan")
+
+
 def predicted_slope(q_eigs: torch.Tensor, n_dir: int = 64, seed: int = 0) -> float:
     """The one-step change in log KL that the measured Q predicts for a randomly oriented vector in D.
 
     For a unit vector u in the Fisher-orthonormal basis, one step multiplies the KL
     by u^T Q u. This averages log(u^T Q u) over visited (state, token) pairs and
     over directions u uniform on the sphere; it uses only Q's eigenvalues.
+
+    It is a crude predictor and biased toward steeper decay: a transported vector
+    is not randomly oriented, because repeated steps turn it toward the directions
+    that decay slowest. The "projected" transport in steering_run composes the
+    actual one-step maps on D and has no such bias.
     """
     generator = torch.Generator().manual_seed(seed)
     u = torch.randn(q_eigs.shape[0], n_dir, q_eigs.shape[1], generator=generator)

@@ -83,7 +83,7 @@ def _evaluate(model, task, seed, n_seq, length, max_loop_len, base_states, rel_c
 
 
 def sigma50(sigmas, accuracies):
-    """Noise level at which accuracy crosses 50%, interpolated in log sigma.
+    """Noise level at which accuracy crosses 50%, interpolated in log sigma (linearly below the first non-zero level).
 
     Returns (value, status): status is "below" if accuracy is under 50% with no
     noise (value 0), "above" if it never drops under 50% on the grid (value None),
@@ -101,6 +101,14 @@ def sigma50(sigmas, accuracies):
     return None, "above"
 
 
+def state_noise(raw: dict, sigma: float, batch: int, generator: torch.Generator) -> torch.Tensor:
+    """Gaussian noise in D whose root-mean-square norm, in the mean Fisher metric, is sigma * min_between."""
+    sub = raw["subspace"]
+    v = geometry.whitened_basis(raw["fbar"], sub.basis)
+    scale = sigma * raw["min_between"] / math.sqrt(sub.r)
+    return scale * torch.randn(batch, sub.r, generator=generator) @ v.T
+
+
 @torch.no_grad()
 def robustness(model, task: tasks.Task, raw: dict, sigmas=SIGMAS, length: int = 200, n_seq: int = 512,
                seed: int = 1) -> dict:
@@ -110,14 +118,11 @@ def robustness(model, task: tasks.Task, raw: dict, sigmas=SIGMAS, length: int = 
     Fisher distance), whatever the dimension r of D. sigma = 0 is plain
     long-horizon accuracy.
     """
-    sub, fbar = raw["subspace"], raw["fbar"]
-    v = geometry.whitened_basis(fbar, sub.basis)
     generator = torch.Generator().manual_seed(seed)
     accuracies = []
     with model.cached():
         for sigma in sigmas:
-            scale = sigma * raw["min_between"] / math.sqrt(sub.r)
-            noise = (lambda batch: scale * torch.randn(batch, sub.r, generator=generator) @ v.T) if sigma > 0 else None
+            noise = (lambda batch: state_noise(raw, sigma, batch, generator)) if sigma > 0 else None
             tokens, states = tasks.sample(task, n_seq, length, generator)
             hidden = model.run(tokens, noise)
             pred = model.logits(hidden[:, -50:]).argmax(dim=-1)

@@ -169,3 +169,28 @@ def test_sigma50_interpolation_and_censoring():
     assert sigma50([0, 0.1, 0.2], [1.0, 0.9, 0.8]) == (None, "above")
     value, status = sigma50([0, 0.1, 0.4], [1.0, 0.75, 0.25])
     assert status == "crossed" and value == pytest.approx(0.2)  # halfway in log sigma between 0.1 and 0.4
+
+
+def test_loops_that_do_not_close_are_not_used():
+    """Shrink every step by 10%: the task state returns but the hidden state does not, more so on longer loops."""
+    exact = HandBuilt.cube(2.0)
+    model = HandBuilt(0.9 * exact.trans, exact.weight, exact.h0)
+    summary, raw = evaluate_model(model, TASK, n_seq=64, length=6, max_loop_len=4)
+    assert summary["accuracy"] == 1.0
+    loops = raw["loops"][tasks.START]
+    threshold = 0.1 * raw["min_between"]
+    assert 0 < int(loops["used"].sum()) < loops["used"].numel()
+    assert loops["gap"][loops["used"]].max() <= threshold < loops["gap"][~loops["used"]].min()
+    # The loops that survive are the two one-step loops (a quarter turn about the marked axis, either way).
+    assert sorted(loops["turns"][loops["used"]].tolist()) == [1, 3]
+    assert summary["holonomy"][str(tasks.START)]["n_used"] == 2
+
+
+def test_robustness_noise_has_the_stated_fisher_norm():
+    from ctxtransport.evaluate import state_noise
+
+    for model in (HandBuilt.cube(2.0), HandBuilt.cube_simplex(2.0, 1.5), HandBuilt.cube(2.0).embed(32, seed=0)):
+        _, raw = evaluate_model(model, TASK, max_loop_len=0)
+        noise = state_noise(raw, 0.1, 200_000, torch.Generator().manual_seed(0))
+        rms = torch.einsum("ni,ij,nj->n", noise, raw["fbar"], noise).mean().sqrt()
+        assert float(rms) == pytest.approx(0.1 * raw["min_between"], rel=1e-2)

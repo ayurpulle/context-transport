@@ -4,21 +4,26 @@ Penalty schedule: short (3000 steps). smoke run at lam = 1 with 10,000 penalty s
 
 ## 1. λ = 0 contracts
 
-Prediction: median δ > 0.3 and the median largest eigenvalue of Q below 1, every seed.
+Prediction: median δ > 0.3 and the median largest eigenvalue of Q below 1, every seed, both arms (at λ = 0 the capped arm differs only in that the readout norm cannot grow).
 
-| seed | median δ | median largest Q eigenvalue | accuracy | accuracy at 200 steps |
-|---|---|---|---|---|
-| 0 | 0.808 | 0.520 | 1.000 | 1.000 |
-| 1 | 0.846 | 0.741 | 1.000 | 1.000 |
-| 2 | 0.837 | 0.429 | 1.000 | 1.000 |
-| 3 | 0.787 | 0.448 | 1.000 | 1.000 |
-| 4 | 0.836 | 0.644 | 1.000 | 1.000 |
+| arm | seed | median δ | median largest Q eigenvalue | accuracy | accuracy at 200 steps |
+|---|---|---|---|---|---|
+| free | 0 | 0.808 | 0.520 | 1.000 | 1.000 |
+| capped | 0 | 0.810 | 0.511 | 1.000 | 1.000 |
+| free | 1 | 0.846 | 0.741 | 1.000 | 1.000 |
+| capped | 1 | 0.846 | 0.745 | 1.000 | 1.000 |
+| free | 2 | 0.837 | 0.429 | 1.000 | 1.000 |
+| capped | 2 | 0.837 | 0.429 | 1.000 | 1.000 |
+| free | 3 | 0.787 | 0.448 | 1.000 | 1.000 |
+| capped | 3 | 0.788 | 0.448 | 1.000 | 1.000 |
+| free | 4 | 0.836 | 0.644 | 1.000 | 1.000 |
+| capped | 4 | 0.838 | 0.634 | 1.000 | 1.000 |
 
 **Holds.**
 
 ## 2. Free arm reaches δ ≈ 0
 
-Prediction: for some λ, most seeds (at least 3 of 5) have median δ < 0.05 at accuracy > 99%, loop eigenvalue moduli within 0.05 of 1, and both holonomy tests under 0.05.
+Prediction: for some λ, most seeds (at least 3 of 5) have median δ < 0.05 at accuracy > 99%, loop eigenvalue moduli within 0.05 of 1, and a median loop orthogonality error under 0.05.
 
 Columns after the first two are medians over the five seeds.
 

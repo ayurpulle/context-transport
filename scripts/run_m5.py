@@ -33,14 +33,14 @@ WITHIN = 12
 def lowest_delta_lam(arm: str, long_horizon: bool = False) -> float:
     """The penalty strength whose median-over-seeds defect is lowest, among those that still solve the task.
 
-    With long_horizon, 'solve' also means a median accuracy above 99% at 200 steps.
+    With long_horizon, 'solve' also means every seed is above 99% accuracy at 200 steps.
     """
     best = None
     for lam in LAMS:
         runs = [json.loads((M3 / f"{arm}_lam{lam:g}_seed{s}.json").read_text()) for s in SEEDS]
         if min(r["accuracy"] for r in runs) <= 0.99:
             continue
-        if long_horizon and np.median([r["robustness"]["accuracy_at_200_steps"] for r in runs]) <= 0.99:
+        if long_horizon and min(r["robustness"]["accuracy_at_200_steps"] for r in runs) <= 0.99:
             continue
         med = float(np.median([r["delta"]["median"] for r in runs]))
         if best is None or med < best[1]:
@@ -57,7 +57,7 @@ def groups() -> dict:
                           "ckpt": lambda s: CKPT / "m3" / f"free_lam{free:g}_seed{s}.pt"},
         "tanh_low_capped": {"label": f"tanh, lowest δ, capped readout (λ = {capped:g})",
                             "ckpt": lambda s: CKPT / "m3" / f"capped_lam{capped:g}_seed{s}.pt"},
-        "tanh_low_stable": {"label": f"tanh, lowest δ still accurate at 200 steps (free, λ = {stable:g})",
+        "tanh_low_stable": {"label": f"tanh, lowest δ with every seed accurate at 200 steps (free, λ = {stable:g})",
                             "ckpt": lambda s: CKPT / "m3" / f"free_lam{stable:g}_seed{s}.pt"},
     }
 
@@ -73,7 +73,8 @@ def measure(path: Path) -> dict:
         "accuracy": summary["accuracy"], "quadratic_ratio": run["quadratic_ratio"],
         "slope_transported": steering.slope(run["quad_transported"]),
         "slope_fixed": steering.slope(run["quad_fixed"]),
-        "slope_transported_large_eps": steering.slope(run["kl_large_transported"]),
+        # A directly computed KL is round-off below about 1e-12, so the large-vector slope stops there.
+        "slope_transported_large_eps": steering.slope_above(run["kl_large_transported"], math.log(1e-12)),
         "slope_predicted_from_q": steering.predicted_slope(raw["steps"]["q_eigs"]),
         # Diagnostics added after the first M5 run (not part of the frozen criteria).
         "slope_transported_first_12": steering.slope(run["quad_transported"], stop=WITHIN + 1),
@@ -125,20 +126,27 @@ def verdict(results: dict, labels: dict) -> dict:
     every = [r for runs in results.values() for r in runs]
     ok["quadratic regime (KL(2ε)/KL(ε) within 3.8–4.2, every model)"] = all(3.8 < r["quadratic_ratio"] < 4.2 for r in every)
     ok["orthogonal models flat (|slope| < 0.02)"] = all(abs(r["slope_transported"]) < 0.02 for r in results["orthogonal"])
-    for name in ("orthogonal", "tanh_low_free", "tanh_low_capped", "tanh_low_stable"):
-        ok[f"{labels[name]}: slope within 0.02 of the slope Q predicts"] = all(
+    for name in results:
+        ok[f"slope within 0.02 of the slope Q predicts — {labels[name]}"] = all(
             abs(r["slope_transported"] - r["slope_predicted_from_q"]) < 0.02 for r in results[name])
     ok["no-penalty models decay (slope < −0.05)"] = all(r["slope_transported"] < -0.05 for r in results["tanh_lam0"])
-    ok["orthogonal models: transported effect is the rotated original (cosine > 0.95), fixed is lower"] = all(
-        r["cos_transported"] > 0.95 and r["cos_fixed"] < r["cos_transported"] for r in results["orthogonal"])
+    for name in results:
+        ok[f"transported effect is the rotated original (cosine > 0.95) and fixed is lower — {labels[name]}"] = all(
+            r["cos_transported"] > 0.95 and r["cos_fixed"] < r["cos_transported"] for r in results[name])
     defined = [r for r in every if r["half_life_transported"] and r["half_life_predicted_from_q"]]
-    ok["half-life within a factor 2 of the prediction, where both are defined"] = all(
+    ok[f"half-life within a factor 2 of the prediction, where both are defined ({len(defined)} of {len(every)} models)"] = all(
         0.5 < r["half_life_transported"] / r["half_life_predicted_from_q"] < 2 for r in defined)
     worst_low = min(r["slope_transported"] for r in results["tanh_low_free"])
     best_zero = max(r["slope_transported"] for r in results["tanh_lam0"])
     ok["slope separates the low-δ free models from the no-penalty models"] = worst_low > best_zero
 
-    lines = ["# M5 verdict", "", "Slopes are per token, of mean log KL of the small transported vector, fitted over 50 tokens.", "",
+    lines = ["# M5 verdict", "",
+             "Slopes are per token, of mean log KL of the transported vector, fitted over 50 tokens. The small-vector slope uses "
+             "the quadratic form ½uᵀFu, which is exact in the limit of a small vector; the large-vector slope uses the KL itself "
+             "(0.3 nat at the base state) and is fitted only while that KL is above 1e-12.", "",
+             "\"Slope Q predicts\" is the mean one-step change in log KL for a randomly oriented vector in D. It is biased "
+             "toward steeper decay, because a transported vector turns toward the slowest-decaying directions; in the no-penalty "
+             "models, where nothing else interferes, the measured slope is less steep than it by 0.06 to 0.31.", "",
              "| models | seed | median δ | slope, transported | slope Q predicts | slope, large vector | slope, fixed | cosine, transported | cosine, fixed | half-life (tokens) | predicted half-life |",
              "|---|---|---|---|---|---|---|---|---|---|---|"]
     fmt = lambda x: "—" if x is None else f"{x:.1f}"
@@ -149,8 +157,13 @@ def verdict(results: dict, labels: dict) -> dict:
                          f"{r['cos_transported']:.3f} | {r['cos_fixed']:.3f} | {fmt(r['half_life_transported'])} | "
                          f"{fmt(r['half_life_predicted_from_q'])} |")
     lines += ["", "## Predictions", ""] + [f"- **{'Holds' if v else 'Fails'}**: {k}" for k, v in ok.items()]
+
+    as_expected = lambda r: all(v["pushes_toward"] == v["expected"] for v in r["two_paths"].values())
+    exceptions = [f"{labels[name]}, seed {s}" for name, runs in results.items() for s, r in zip(SEEDS, runs) if not as_expected(r)]
     lines += ["", "## Two paths to the same state", "",
-              "One vector fitted at +z toward +x, carried round three loops that return to +z. Medians over 64 base states.", "",
+              "One vector fitted at +z toward +x, carried round three loops that return to +z. Medians over 64 base states. "
+              f"In {len(every) - len(exceptions)} of {len(every)} models all three loops push toward the expected output"
+              + (f"; the exceptions: {'; '.join(exceptions)}." if exceptions else "."), "",
               "| models | seed | loop | KL / original | pushes toward | expected | share pushing as expected | return gap / between-state distance |",
               "|---|---|---|---|---|---|---|---|"]
     for name, runs in results.items():
