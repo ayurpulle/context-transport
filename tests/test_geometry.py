@@ -242,3 +242,25 @@ def test_rotation_angles():
     h[2, 2] = 1.0
     assert torch.allclose(geo.rotation_angles(h), torch.tensor([-90.0, 0.0, 90.0]), atol=1e-9)
     assert torch.allclose(geo.rotation_angles(-torch.eye(2)), torch.tensor([180.0, 180.0]), atol=1e-9)
+
+
+def test_trained_organism_jacobians_match_autograd():
+    from ctxtransport.organisms import OrthRNN, TanhRNN
+
+    for cls in (OrthRNN, TanhRNN):
+        model = cls(n_tokens=6, d=7, seed=0)
+        g = _gen(13)
+        h, tok = 0.5 * torch.randn(4, 7, generator=g), torch.tensor([0, 3, 5, 2])
+        h_next = model.step(h, tok)
+        m = torch.randn(4, 7, 3, generator=g)
+        for i in range(4):
+            auto = torch.autograd.functional.jacobian(lambda x: model.step(x[None], tok[i:i + 1])[0], h[i])
+            assert torch.allclose(model.jacobian(h_next, tok)[i], auto, atol=1e-10)
+            assert torch.allclose(model.transport(h_next, tok, m)[i], auto @ m[i], atol=1e-10)
+
+
+def test_orth_rnn_transitions_are_rotations():
+    from ctxtransport.organisms import OrthRNN
+
+    w = OrthRNN(n_tokens=6, d=9, seed=1).transitions()
+    assert torch.allclose(w @ w.transpose(-1, -2), torch.eye(9).expand(6, -1, -1), atol=1e-10)

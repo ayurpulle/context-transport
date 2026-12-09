@@ -1,0 +1,271 @@
+{
+ "seeds": {
+  "0": [
+   {
+    "criterion": "accuracy at 200 steps",
+    "value": 1.0,
+    "pass": true,
+    "required": "> 0.999"
+   },
+   {
+    "criterion": "median defect",
+    "value": 4.604182880295574e-05,
+    "pass": true,
+    "required": "< 0.05"
+   },
+   {
+    "criterion": "r",
+    "value": 5,
+    "pass": true,
+    "required": "3 or 5"
+   },
+   {
+    "criterion": "mu near the cutoff",
+    "value": 0,
+    "pass": true,
+    "required": "none"
+   },
+   {
+    "criterion": "character multiplicities, distance from integers",
+    "value": 1.4698797188295032e-06,
+    "pass": true,
+    "required": "< 0.05"
+   },
+   {
+    "criterion": "representation",
+    "value": {
+     "two": 1,
+     "rho3": 1
+    },
+    "pass": true,
+    "required": "rho3 or two + rho3"
+   },
+   {
+    "criterion": "some metric compatible (residual)",
+    "value": 1.4372640173938691e-05,
+    "pass": true,
+    "required": "< 0.05"
+   },
+   {
+    "criterion": "Fisher metric compatible (median loop orthogonality error)",
+    "value": 1.4038886460146017e-05,
+    "pass": true,
+    "required": "< 0.05"
+   }
+  ],
+  "1": [
+   {
+    "criterion": "accuracy at 200 steps",
+    "value": 1.0,
+    "pass": true,
+    "required": "> 0.999"
+   },
+   {
+    "criterion": "median defect",
+    "value": 0.0008645408405341638,
+    "pass": true,
+    "required": "< 0.05"
+   },
+   {
+    "criterion": "r",
+    "value": 5,
+    "pass": true,
+    "required": "3 or 5"
+   },
+   {
+    "criterion": "mu near the cutoff",
+    "value": 0,
+    "pass": true,
+    "required": "none"
+   },
+   {
+    "criterion": "character multiplicities, distance from integers",
+    "value": 0.0003240055959869981,
+    "pass": true,
+    "required": "< 0.05"
+   },
+   {
+    "criterion": "representation",
+    "value": {
+     "two": 1,
+     "rho3": 1
+    },
+    "pass": true,
+    "required": "rho3 or two + rho3"
+   },
+   {
+    "criterion": "some metric compatible (residual)",
+    "value": 0.0011828401789335627,
+    "pass": true,
+    "required": "< 0.05"
+   },
+   {
+    "criterion": "Fisher metric compatible (median loop orthogonality error)",
+    "value": 0.0011063194570636006,
+    "pass": true,
+    "required": "< 0.05"
+   }
+  ],
+  "2": [
+   {
+    "criterion": "accuracy at 200 steps",
+    "value": 1.0,
+    "pass": true,
+    "required": "> 0.999"
+   },
+   {
+    "criterion": "median defect",
+    "value": 0.015025853007936131,
+    "pass": true,
+    "required": "< 0.05"
+   },
+   {
+    "criterion": "r",
+    "value": 5,
+    "pass": true,
+    "required": "3 or 5"
+   },
+   {
+    "criterion": "mu near the cutoff",
+    "value": 0,
+    "pass": true,
+    "required": "none"
+   },
+   {
+    "criterion": "character multiplicities, distance from integers",
+    "value": 0.0012095691588301927,
+    "pass": true,
+    "required": "< 0.05"
+   },
+   {
+    "criterion": "representation",
+    "value": {
+     "two": 1,
+     "rho3": 1
+    },
+    "pass": true,
+    "required": "rho3 or two + rho3"
+   },
+   {
+    "criterion": "some metric compatible (residual)",
+    "value": 0.011154377746453592,
+    "pass": true,
+    "required": "< 0.05"
+   },
+   {
+    "criterion": "Fisher metric compatible (median loop orthogonality error)",
+    "value": 0.009668968387271085,
+    "pass": true,
+    "required": "< 0.05"
+   }
+  ],
+  "3": [
+   {
+    "criterion": "accuracy at 200 steps",
+    "value": 1.0,
+    "pass": true,
+    "required": "> 0.999"
+   },
+   {
+    "criterion": "median defect",
+    "value": 0.03374304995356961,
+    "pass": true,
+    "required": "< 0.05"
+   },
+   {
+    "criterion": "r",
+    "value": 5,
+    "pass": true,
+    "required": "3 or 5"
+   },
+   {
+    "criterion": "mu near the cutoff",
+    "value": 0,
+    "pass": true,
+    "required": "none"
+   },
+   {
+    "criterion": "character multiplicities, distance from integers",
+    "value": 0.00294660240093401,
+    "pass": true,
+    "required": "< 0.05"
+   },
+   {
+    "criterion": "representation",
+    "value": {
+     "two": 1,
+     "rho3": 1
+    },
+    "pass": true,
+    "required": "rho3 or two + rho3"
+   },
+   {
+    "criterion": "some metric compatible (residual)",
+    "value": 0.02569393305438827,
+    "pass": true,
+    "required": "< 0.05"
+   },
+   {
+    "criterion": "Fisher metric compatible (median loop orthogonality error)",
+    "value": 0.025349616565588304,
+    "pass": true,
+    "required": "< 0.05"
+   }
+  ],
+  "4": [
+   {
+    "criterion": "accuracy at 200 steps",
+    "value": 1.0,
+    "pass": true,
+    "required": "> 0.999"
+   },
+   {
+    "criterion": "median defect",
+    "value": 0.00048293661688343886,
+    "pass": true,
+    "required": "< 0.05"
+   },
+   {
+    "criterion": "r",
+    "value": 5,
+    "pass": true,
+    "required": "3 or 5"
+   },
+   {
+    "criterion": "mu near the cutoff",
+    "value": 0,
+    "pass": true,
+    "required": "none"
+   },
+   {
+    "criterion": "character multiplicities, distance from integers",
+    "value": 9.589100037806405e-06,
+    "pass": true,
+    "required": "< 0.05"
+   },
+   {
+    "criterion": "representation",
+    "value": {
+     "two": 1,
+     "rho3": 1
+    },
+    "pass": true,
+    "required": "rho3 or two + rho3"
+   },
+   {
+    "criterion": "some metric compatible (residual)",
+    "value": 9.956833564527464e-05,
+    "pass": true,
+    "required": "< 0.05"
+   },
+   {
+    "criterion": "Fisher metric compatible (median loop orthogonality error)",
+    "value": 0.00010129800378936943,
+    "pass": true,
+    "required": "< 0.05"
+   }
+  ]
+ },
+ "passed": true,
+ "steps": 6000
+}

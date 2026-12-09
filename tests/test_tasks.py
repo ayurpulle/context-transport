@@ -83,3 +83,19 @@ def test_sampler_follows_the_table():
         for t in range(10):
             s = task.table[s, tokens[b, t]]
             assert states[b, t] == s
+
+
+def test_class_words_cover_the_five_classes_and_characters_are_orthonormal():
+    assert set(tasks.CLASS_WORDS) == set(tasks.CLASSES)
+    counts = {c: 0 for c in tasks.CLASSES}
+    for g in tasks.ELEMENTS:
+        counts[tasks.conjugacy_class(g)] += 1
+    assert tuple(counts[c] for c in tasks.CLASSES) == tasks.CLASS_SIZES
+    for a, chi_a in tasks.CHARACTERS.items():
+        for b, chi_b in tasks.CHARACTERS.items():
+            inner = sum(n * x * y for n, x, y in zip(tasks.CLASS_SIZES, chi_a, chi_b)) / 24
+            assert inner == (1 if a == b else 0)
+    # The rotations themselves have character rho3.
+    for g in tasks.ELEMENTS:
+        i = tasks.CLASSES.index(tasks.conjugacy_class(g))
+        assert np.trace(g) == tasks.CHARACTERS["rho3"][i]

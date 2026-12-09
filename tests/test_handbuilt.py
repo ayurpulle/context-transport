@@ -101,7 +101,7 @@ def test_sanity_break_without_moving_h0_does_not_close():
     """Why the plan maps h0 -> S h0: otherwise the six states become 24."""
     exact = HandBuilt.cube(2.0)
     s = _break_matrix()
-    model = HandBuilt(s @ exact.transitions @ torch.linalg.inv(s), exact.weight, exact.h0)
+    model = HandBuilt(s @ exact.trans @ torch.linalg.inv(s), exact.weight, exact.h0)
     _, raw = evaluate_model(model, TASK, max_loop_len=0)
     assert _n_distinct_states(raw) == 24
 
@@ -149,3 +149,23 @@ def test_draft_definition_of_d_is_singular_in_the_embedded_model():
     f = geo.fisher(model.weight, model.logits(h[0]))
     ev = torch.linalg.eigvalsh(naive.T @ f @ naive)
     assert (ev.abs() < 1e-12).sum() == 29
+
+
+def test_characters_identify_the_hand_built_representations():
+    from ctxtransport.evaluate import characters
+
+    for model, expected in ((HandBuilt.cube(2.0), {"rho3": 1}), (HandBuilt.cube_simplex(2.0, 1.5), {"rho3": 1, "two": 1}),
+                            (HandBuilt.cube(2.0).embed(32, seed=0), {"rho3": 1})):
+        _, raw = evaluate_model(model, TASK, max_loop_len=0)
+        mult = characters(model, raw)["multiplicities"]
+        for irrep, value in mult.items():
+            assert value == pytest.approx(expected.get(irrep, 0), abs=1e-9)
+
+
+def test_sigma50_interpolation_and_censoring():
+    from ctxtransport.evaluate import sigma50
+
+    assert sigma50([0, 0.1, 0.2], [0.3, 0.2, 0.2]) == (0.0, "below")
+    assert sigma50([0, 0.1, 0.2], [1.0, 0.9, 0.8]) == (None, "above")
+    value, status = sigma50([0, 0.1, 0.4], [1.0, 0.75, 0.25])
+    assert status == "crossed" and value == pytest.approx(0.2)  # halfway in log sigma between 0.1 and 0.4

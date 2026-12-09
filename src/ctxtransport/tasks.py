@@ -93,6 +93,41 @@ STABILISER_TURNS = np.array(
 )
 
 
+#: Conjugacy classes of the cube's rotation group, their sizes, and the irreducible characters.
+CLASSES = ("identity", "quarter_turn", "half_turn_face", "third_turn", "half_turn_edge")
+CLASS_SIZES = (1, 6, 3, 8, 6)
+CHARACTERS = {
+    "trivial": (1, 1, 1, 1, 1),
+    "sign": (1, -1, 1, 1, -1),
+    "two": (2, 0, 2, -1, 0),
+    "rho3": (3, 1, -1, 0, -1),  # the rotations themselves
+    "rho3_sign": (3, -1, -1, 0, 1),
+}
+
+
+def conjugacy_class(g: np.ndarray) -> str:
+    trace = int(np.trace(g))
+    if trace == -1:
+        return "half_turn_face" if np.count_nonzero(g) == 3 and np.array_equal(g, np.diag(np.diag(g))) else "half_turn_edge"
+    return {3: "identity", 1: "quarter_turn", 0: "third_turn"}[trace]
+
+
+def _class_words() -> dict:
+    """A shortest token word for each conjugacy class."""
+    words, frontier = {"identity": ()}, [()]
+    while len(words) < len(CLASSES):
+        frontier = [w + (t,) for w in frontier for t in range(len(GENERATORS))]
+        for w in frontier:
+            g = np.eye(3, dtype=np.int64)
+            for t in w:
+                g = GENERATORS[t] @ g
+            words.setdefault(conjugacy_class(g), w)
+    return words
+
+
+CLASS_WORDS = _class_words()
+
+
 @dataclass(frozen=True)
 class Task:
     name: str

@@ -11,6 +11,8 @@ Every organism exposes the same interface, so the geometry code never looks insi
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+
 import numpy as np
 import torch
 from torch import nn
@@ -41,6 +43,11 @@ class Organism(nn.Module):
     def readout_weight(self) -> torch.Tensor:
         raise NotImplementedError
 
+    @contextmanager
+    def cached(self):
+        """Compute derived weights once for everything inside the block. A no-op unless overridden."""
+        yield
+
     def run(self, tokens: torch.Tensor, noise=None) -> torch.Tensor:
         """States along token sequences: (batch, length + 1, d), starting with the initial state.
 
@@ -62,7 +69,7 @@ class HandBuilt(Organism):
 
     def __init__(self, transitions: torch.Tensor, weight: torch.Tensor, h0: torch.Tensor):
         super().__init__()
-        self.register_buffer("transitions", transitions)
+        self.register_buffer("trans", transitions)
         self.register_buffer("weight", weight)
         self.register_buffer("h0", h0)
         self.n_tokens, self.d = transitions.shape[0], transitions.shape[1]
@@ -107,14 +114,14 @@ class HandBuilt(Organism):
     def conjugate_dynamics(self, s: torch.Tensor) -> "HandBuilt":
         """Sanity break: dynamics S T S^-1 from S h0, readout unchanged. Not the same function."""
         s_inv = torch.linalg.inv(s)
-        return HandBuilt(s @ self.transitions @ s_inv, self.weight.clone(), s @ self.h0)
+        return HandBuilt(s @ self.trans @ s_inv, self.weight.clone(), s @ self.h0)
 
     def embed(self, d: int, seed: int) -> "HandBuilt":
         """Same function in R^d: the extra dimensions rotate at random and the readout ignores them."""
         rng = np.random.default_rng(seed)
         k, extra = self.d, d - self.d
         trans = torch.zeros(self.n_tokens, d, d)
-        trans[:, :k, :k] = self.transitions
+        trans[:, :k, :k] = self.trans
         for t in range(self.n_tokens):
             q, _ = np.linalg.qr(rng.standard_normal((extra, extra)))
             trans[t, k:, k:] = torch.as_tensor(q)
@@ -122,14 +129,17 @@ class HandBuilt(Organism):
         h0 = torch.cat([self.h0, torch.as_tensor(rng.standard_normal(extra))])
         return HandBuilt(trans, weight, h0)
 
+    def transitions(self) -> torch.Tensor:
+        return self.trans
+
     def initial_state(self, batch):
         return self.h0.expand(batch, -1)
 
     def step(self, h, tok):
-        return torch.einsum("nij,nj->ni", self.transitions[tok], h)
+        return torch.einsum("nij,nj->ni", self.trans[tok], h)
 
     def jacobian(self, h_next, tok):
-        return self.transitions[tok]
+        return self.trans[tok]
 
     def logits(self, h):
         return h @ self.weight.T
@@ -164,3 +174,79 @@ class Reparameterised(Organism):
     @property
     def readout_weight(self):
         return self.inner.readout_weight @ self.a_inv
+
+
+class _Trained(Organism):
+    """Shared by the trained organisms: per-token transition matrices and a free linear readout."""
+
+    def __init__(self, n_tokens: int, d: int, n_outputs: int = tasks.N_STATES):
+        super().__init__()
+        self.n_tokens, self.d = n_tokens, d
+        self.out = nn.Linear(d, n_outputs)
+        self._cache = None
+
+    def transitions(self) -> torch.Tensor:
+        raise NotImplementedError
+
+    def _w(self) -> torch.Tensor:
+        return self._cache if self._cache is not None else self.transitions()
+
+    @contextmanager
+    def cached(self):
+        self._cache = self.transitions()
+        try:
+            yield
+        finally:
+            self._cache = None
+
+    def initial_state(self, batch):
+        return self.h0.expand(batch, -1)
+
+    def logits(self, h):
+        return self.out(h)
+
+    @property
+    def readout_weight(self):
+        return self.out.weight
+
+
+class OrthRNN(_Trained):
+    """h' = W_x h with every W_x a rotation: W_x = exp(A_x - A_x^T). The start state is fixed, not learned."""
+
+    def __init__(self, n_tokens: int, d: int = 32, seed: int = 0):
+        torch.manual_seed(seed)
+        super().__init__(n_tokens, d)
+        self.skew = nn.Parameter(torch.randn(n_tokens, d, d) / d ** 0.5)
+        self.register_buffer("h0", torch.randn(d) / d ** 0.5)
+
+    def transitions(self):
+        return torch.linalg.matrix_exp(self.skew - self.skew.transpose(-1, -2))
+
+    def step(self, h, tok):
+        return torch.einsum("nij,nj->ni", self._w()[tok], h)
+
+    def jacobian(self, h_next, tok):
+        return self._w()[tok]
+
+
+class TanhRNN(_Trained):
+    """h' = tanh(W_x h + b_x) with unconstrained W_x, b_x and a learned start state."""
+
+    def __init__(self, n_tokens: int, d: int = 32, seed: int = 0):
+        torch.manual_seed(seed)
+        super().__init__(n_tokens, d)
+        self.weight = nn.Parameter(torch.stack([torch.linalg.qr(torch.randn(d, d)).Q for _ in range(n_tokens)]))
+        self.bias = nn.Parameter(torch.zeros(n_tokens, d))
+        self.h0 = nn.Parameter(0.5 * torch.randn(d))
+
+    def transitions(self):
+        return self.weight
+
+    def step(self, h, tok):
+        return torch.tanh(torch.einsum("nij,nj->ni", self._w()[tok], h) + self.bias[tok])
+
+    def jacobian(self, h_next, tok):
+        return (1 - h_next ** 2).unsqueeze(-1) * self._w()[tok]
+
+    def transport(self, h_next, tok, m):
+        return (1 - h_next ** 2).unsqueeze(-1) * (self._w()[tok] @ m)

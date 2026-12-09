@@ -171,12 +171,15 @@ graph LR
 
 **Progress**
 - [x] M1 hand-built organism and measurement library — 9 Dec 2026. 40 tests pass; `scripts/run_m1.py` passes 34 of 34 criteria (`results/m1/metrics.json`), loops to length 8 (336,178 per base state).
-- [ ] M2 orthogonal trained organism
+- [x] M2 orthogonal trained organism — 9 Dec 2026. At the planned 3,000 steps 4 of 5 seeds meet every criterion; seed 1 has median δ 0.0502 against the 0.05 threshold (`results/m2/`). At 6,000 steps all 5 pass (`results/m2_6000steps/`). All ten models use 2 ⊕ ρ₃ (r = 5), 100% accuracy at 200 steps.
 - [ ] M3 free tanh organism, penalty sweep, cost
 - [ ] M4 negative control
 - [ ] M5 payoff test
 
 **Surprises**
+- 9 Dec 2026 (M2): δ is set by how exact the fit is, δ ≈ 5·√(excess loss), over twelve orders of magnitude and with no floor (`results/m2_6000steps/delta_vs_excess_loss.png`). This confirms change 8.
+- 9 Dec 2026 (M2): every seed first sits on a plateau at excess loss 0.043 where r = 3 (the antipodal ρ₃ solution, which cannot fit the smoothed labels), then moves to r = 5. Seeds leave the plateau at different times, which is why seed 1 misses the threshold at 3,000 steps.
+- 9 Dec 2026 (M2): δ at the last step depends on where training stops. With a constant learning rate the loss spikes late in training and δ follows it: seed 3 reached δ ≈ 1e-6 at step 5,800 and ended at 0.034.
 - 7 Dec 2026 (spike): the penalty lowers δ by linearising the tanh network, not by finding a saturated isometric solution.
 - 7 Dec 2026 (spike): median δ stalled near 0.06 for λ = 0.1, 1 and 10, above the 0.05 threshold.
 - 7 Dec 2026 (spike): at λ = 1 the tanh model fails at 200 steps with no noise (21%) while staying at 100% at the training length of 24.
@@ -195,7 +198,10 @@ graph LR
   - M2 characters: taken from one word per conjugacy class, since loops only give the C₄ elements.
   - Whitening uses a Cholesky factor, not the eigendecomposition written in the draft; the reported numbers are the same and the gradient is stable. No ridge in measurement code; ridge 1e-9 only in the training penalty.
   - Not changed: M4's δ > 0.9 on reset tokens. The reviewer doubts it by argument; the spike measured 0.9995. If it fails, that is a result.
-  - Open: M5's slope band (see question to Ayur, 9 Dec).
+  - M5's slope band: Ayur chose (9 Dec) to compare each model's slope with the slope its measured Q predicts, within ±0.02, and to require the orthogonal models to be flat within ±0.02. This replaces "within ±0.02 where median δ < 0.05".
+- 9 Dec 2026: M2 was also run at 6,000 steps, as an addition, not a replacement: the 3,000-step verdict stands as a miss on one seed. M5 uses the 6,000-step models.
+- 9 Dec 2026: M3's "some λ" is read as: at some λ, at least 3 of 5 seeds meet every free-arm condition. Fixed before the sweep ran.
+- 9 Dec 2026: M3 schedule. The smoke run at λ = 1 with 10,000 penalty steps and a decayed learning rate reached median δ 0.0518, not under 0.05, so by the rule in Risks the sweep uses 3,000 steps.
 
 **Outcome**
 - M1 done.
