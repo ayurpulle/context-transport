@@ -1,0 +1,201 @@
+# Plan: metric-compatible context transport organism
+
+Final version of the 7 Dec 2026 draft by Ayur Pulle. Science and phases are the draft's; the changes are listed in "What changed" with the evidence for each.
+
+## Goal
+
+Find out whether a recurrent network's own state-update Jacobian transports tangent vectors between contexts as an isometry of the output Fisher metric, and what that costs. When the work is done, one command per milestone reproduces: an exact hand-built organism (cube rotations, non-trivial C₄ holonomy), trained orthogonal and free tanh organisms measured across a penalty sweep, a reset-monoid control where isometry fails, and a steering test of the payoff.
+
+**Hypothesis.** On the group task a network reaches isometry defect δ ≈ 0 at full accuracy with non-trivial holonomy; on the reset monoid it cannot; and isometry is paid for in noise robustness, because isometric states are not attracting.
+
+## What changed from the draft
+
+Evidence is from scratch spikes (one seed each, throwaway code in `/tmp/lor/spikes/ctx-transport`), so it grounds design choices and is not a result.
+
+| # | Change | Why |
+|---|---|---|
+| 1 | Test subspace D gets a coordinate-invariant cutoff (see Design). | Draft says no rank cutoff is needed. In d = 32 the span of reachable-state differences had rank 32 in both trained organisms, while the Fisher has rank 5, so whitening divides by zero. |
+| 2 | Whitened holonomy projects with the Fisher metric, not the Euclidean one. | With leakage, the draft's formula moved its eigenvalues by 0.1 under h → Ah; the new one moved by 1e-15. They agree when leakage is zero. |
+| 3 | Leakage is measured as a Fisher-norm fraction. | Makes it reparameterisation-invariant. Still no threshold. |
+| 4 | "Some compatible metric exists" is tested on the holonomy group, not per loop. | Per-loop unit moduli are necessary only: two maps that each pass had a product with moduli 0.18 and 5.7. |
+| 5 | Noise robustness is the cost axis of the phase 3 result. *(confirmed by Ayur, 9 Dec)* | Clean accuracy was 100% at every δ, so accuracy-vs-δ is a flat line. Under the same noise the isometric orthogonal model kept 47% and the contracting tanh model 97%. At λ = 1 the tanh model kept 100% at the training length but only 21% at 200 steps with no noise at all. |
+| 6 | Penalty protocol fixed: train at λ = 0, then continue with the penalty. | D is undefined until the six states separate, so a penalty from step 0 is ill-posed. |
+| 7 | Amplitude diagnostics on every run, plus one arm with the readout norm capped. δ ≈ 0 reached in the linear regime counts as success. *(confirmed by Ayur, 9 Dec)* | At λ = 0.1 the network lowered δ from 0.69 to 0.078 by moving into tanh's linear regime: mean tanh′ 0.35 → 0.94, readout norm 2.2 → 7.6. The capped arm asks whether δ ≈ 0 exists at finite amplitude. |
+| 8 | Phase 2 is framed as pipeline validation in d = 32, and r = 5 is the expected solution. | With orthogonal transitions, an exact fit already implies δ = 0 on D (my argument, not machine-checked). Label smoothing can only be fitted exactly by 2 ⊕ ρ₃; the spike gave r = 5 with loop eigenvalues {1, 1, −1, ±i}. |
+| 9 | Sanity break also maps h₀ → S h₀. | Otherwise the model reaches 24 states and loops no longer close. |
+| 10 | Phase 5 defines the steering vector, adds a finite-ε run, and reports a KL half-life. | In the quadratic regime "δ ≈ 0 ⇒ flat KL" is close to a restatement of δ. Per-step δ = 0.05 still allows KL to halve in about 14 steps, so "flat" needs its own threshold. |
+| 11 | In the tanh organism the representation is identified from loop spectra only. | A trace of transport between two different tangent spaces depends on the basis chosen at each. |
+| 12 | Milestones replace calendar weeks; no GPU. | Each spike run took under 3 minutes on the laptop CPU. |
+
+The phase 3 prediction at λ = 0 is no longer blind: the one spike seed contracted (median δ 0.69, loop eigenvalue moduli 0.26–0.74, rotation angles near ±90° and 180°).
+
+## Non-goals
+
+A transformer organism; additive-RNN or GRU comparisons; hidden-state weight decay or normalisation ablations; a λ sweep on the control; training with state noise; a mixed group-plus-reset monoid; the A₅ and SO(3) variants; steering in a pretrained model. All stay extensions, as in the draft.
+
+## Current state
+
+No repository exists. The only code is the two spike scripts `s1_handbuilt.py` and `s2_train.py` in `/tmp/lor/spikes/ctx-transport`; they are reference only and are not copied into the repo unreviewed.
+
+## Design
+
+**Task.** A marked cube face under 90° rotations about lab axes x, y, z and inverses (6 tokens). Target after each token: which of the 6 axis directions ±x, ±y, ±z the face points along. Start state +z. Group S₄, stabiliser C₄. Control: reset monoid with 6 `set-y` tokens and `keep`.
+
+**Model interface.** State update h′ = Φ(h, x), transport T_x(h) = ∂Φ/∂h, logits Wh + b.
+
+$$F(h) = W^\top\left(\mathrm{diag}(p) - pp^\top\right)W$$
+
+**Test subspace D.** Take the six state centroids c_s (mean hidden state per task state on held-out trajectories), their covariance Σ_B, and the mean Fisher F̄ over centroids. D is the span of the eigenvectors of Σ_B F̄ whose eigenvalue μ exceeds 10⁻³ of the largest; r is their number. μ is between-state spread in Fisher units, so the cutoff is invariant under h → Ah. The μ spectrum and the within-state spread are reported for every model. r can never exceed the Fisher's rank (at most 5), so the cutoff only decides anything when the states barely differ along a direction the readout sees; a model with any μ between 10⁻⁴ and 10⁻² of the largest is flagged as having an ill-determined r.
+
+**Isometry defect.** With B an orthonormal basis of D, B^⊤F(h)B = UΛU^⊤ and V = BUΛ^{-1/2}:
+
+$$Q(h,x) = V^\top T_x^\top F(\Phi(h,x))\, T_x V, \qquad \delta = \lVert Q - I_r\rVert_F / \sqrt r$$
+
+Evaluated at visited states, not centroids. The eigenvalues of Q are kept: all below 1 means contraction.
+
+**Fisher leakage.** The share of the Fisher norm of T_x V that falls outside D at the next state, 1 − ‖V′^⊤F′T_xV‖²_F / tr Q, with V′, F′ taken at Φ(h, x). It is identically zero when r equals the Fisher's rank (nothing visible lies outside D) and undefined when tr Q = 0, as on a reset token.
+
+**Holonomy.** For a word w returning the task state, Hol(w) is the product of Jacobians along the visited states and
+
+$$\widetilde{\mathrm{Hol}}(w) = V^\top F(h)\, \mathrm{Hol}(w)\, V$$
+
+All loops up to length 8 are enumerated. A loop is used only if its closure gap ‖Φ_w(h) − h‖ in Fisher norm is under 10% of the smallest between-state distance. The base point is the centroid of the base task state, the closure gap uses the mean Fisher F̄, and loops are grouped by their stabiliser element g ∈ C₄. Both tests are made on individual loops, so that two isometric loops that disagree with each other are not mistaken for a contraction:
+
+- *Some metric is compatible:* start from G = I and repeatedly replace G by the average of H^⊤GH over loops, each stabiliser element carrying equal weight (50 rounds; every iterate is positive definite). Pass if the root mean square over loops of ‖H^⊤GH − G‖_F / ‖G‖_F is under 0.05.
+- *The Fisher metric is compatible:* the median over loops of ‖H^⊤H − I‖_F / √r is under 0.05.
+
+The mean holonomy per stabiliser element, H̄_g, is used only to read off the rotation; the spread around it is reported as path dependence.
+
+**Robustness (cost).** Accuracy over steps 150–200 of length-200 sequences with noise σVξ, ξ ~ N(0, I_r), added to the state each step, V whitening F̄ on D, divided by √r so that the noise has root-mean-square Fisher norm σ whatever r is. σ is set to 0, 1, 2, 5, 10, 20 and 40% of the smallest between-state Fisher distance. Summary: σ₅₀, the noise level at which accuracy crosses 50%, interpolated linearly in log σ between grid points; taken as 0 if the model is already below 50% without noise and reported as "above 40%" if it never crosses. "Accuracy" without qualification means held-out accuracy at the training length of 24; the σ = 0 entry here is the long-horizon accuracy and is reported on its own as well.
+
+**Amplitude diagnostics.** Centroid radius, mean and minimum tanh′ over visited states, ‖W‖_F of the readout, smallest eigenvalue of F on D.
+
+**Steering.** At a base state h_A the vector is the natural gradient in D toward a chosen wrong output y*, v = V V^⊤∇_h log p(y* | h_A), scaled to Fisher norm ε. Two scales: ε_small with KL ≈ 1e-4 and ε_large with KL ≈ 0.3 nat at h_A. After t ≤ 50 further tokens the state receives either the transported vector T_t⋯T_1 v or the fixed v.
+
+**Training.** d = 32, sequences of length 24, batch 256, Adam, label smoothing 0.1, 3,000 steps at lr 3e-3. Penalty stage: 3,000 more steps at lr 1e-3 with loss + λ·mean δ² over 1,024 sampled (state, token) pairs per batch; B is recomputed every 100 steps and held constant in the gradient; whitening by Cholesky with ridge 1e-9.
+
+**Repository** `~/code/context-transport`, a new local git repo with no GitHub remote *(confirmed by Ayur, 9 Dec)*:
+
+```
+pyproject.toml              uv project: numpy, scipy, torch, matplotlib, pytest
+src/ctxtransport/
+  tasks.py                  cube and reset tables, sequence sampler, group element of a word
+  geometry.py               fisher, find_subspace, defect, fisher_leakage, holonomy, common_metric
+  organisms.py              HandBuilt, OrthRNN, TanhRNN: step(h, tok), jacobian(h_next, tok), logits(h)
+  train.py                  train(config) -> checkpoint, with the penalty stage
+  evaluate.py               evaluate(checkpoint) -> metrics JSON
+  steering.py               phase 5
+scripts/run_m1.py … run_m5.py   one entry point per milestone
+tests/                      test_tasks.py, test_geometry.py, test_handbuilt.py
+results/mN/                 metrics JSON and figures, committed
+PLAN.md                     this plan, with the progress log
+```
+
+```mermaid
+graph LR
+  M1[M1 hand-built + metrics] --> M2[M2 orthogonal]
+  M1 --> M3[M3 tanh sweep]
+  M1 --> M4[M4 reset control]
+  M2 --> M5[M5 steering]
+  M3 --> M5
+```
+
+## Decisions
+
+| Decision | Alternative | Why |
+|---|---|---|
+| Label smoothing 0.1 keeps the softmax unsaturated. | Fixed β; readout weight decay. | One knob, and the optimum is known. It selects r = 5; both r = 3 and r = 5 still count. |
+| Penalty continues from the λ = 0 model of the same seed. | Penalty from step 0. | See change 6. It also makes each λ a paired comparison against its own λ = 0 start. |
+| Capped arm projects ‖W‖_F back to its λ = 0 value after every step. | Readout weight decay. | A hard cap removes the escape exactly; weight decay adds a second strength to tune. |
+| Thresholds are frozen here before M3 runs. | Tune after seeing results. | Any later change goes in the decision log with its reason. |
+| Laptop CPU only, 5 seeds. | Rented GPU. | 80 runs at about 3 minutes each. |
+| Sweep runner skips finished runs and runs under `caffeinate -i`. | Plain loop. | The laptop went offline repeatedly during the spikes. |
+
+## Risks
+
+| Risk | Settled by |
+|---|---|
+| δ < 0.05 may not be reachable by the penalty: the spike reached 0.078, 0.063 and 0.064 at λ = 0.1, 1 and 10 after 3,000 penalty steps, a plateau that did not move with λ. | M3 smoke run first: one seed at λ = 1 for 10,000 penalty steps with the learning rate decayed to 1e-4. If that passes 0.05, the sweep uses that schedule; if not, the sweep runs at 3,000 steps and the failure is the result. |
+| δ ≈ 0 may exist only in the linear limit of tanh. | M3 capped arm. Either outcome is reported. |
+| The D cutoff may pick r wrongly when the spectrum has no gap. | M1 embedded test; μ spectrum reported per model; a gap under 100× flags the model. |
+| States may be clouds, not points, in near-isometric models, since nothing pulls them back. | Within-state spread reported; loops gated on closure gap. |
+| Per-step δ under threshold still compounds over a trajectory. | M5 half-life, compared with the prediction from the eigenvalues of Q. |
+| My argument that exact fit implies δ = 0 in phase 2 may be wrong. | M2 measures δ against excess loss; a floor in δ refutes it. |
+
+## Milestones
+
+**M1. Hand-built organism and measurement library.** *Depends on:* none.
+- *Outcome:* the exact cube model and every metric in Design, tested.
+- *Changes:* `pyproject.toml`, `tasks.py`, `geometry.py`, `organisms.py` (HandBuilt), `tests/`, `scripts/run_m1.py`.
+- *Verification:* `uv run pytest -q` passes; `uv run python scripts/run_m1.py` writes `results/m1/metrics.json`.
+- *Done when:* for β ∈ {0.5, 2, 5}, δ < 1e-10 on all 36 (state, token) pairs; whitened holonomy orthogonal to 1e-10 with angles {0, ±90°, 180°}; δ and holonomy spectra change by under 1e-9 under a random invertible A; sanity break (S = I + 0.25·Gaussian, h₀ → S h₀) gives 6 states, 100% accuracy, median δ > 0.5, moduli within 1e-9 of 1, "some metric" passes and "Fisher metric" fails; the hand-built model embedded in ℝ³² with 29 rotating unobservable dimensions gives r = 3 and δ < 1e-10; the hand-built 2 ⊕ ρ₃ model gives r = 5 and δ < 1e-10; the same model with its two extra state coordinates scaled by 10⁻³ gives r = 3 against a rank-5 Fisher.
+
+**M2. Orthogonal trained organism.** *Depends on:* M1.
+- *Outcome:* h′ = W_x h with W_x ∈ O(32), fixed random h₀, free linear readout, 5 seeds.
+- *Changes:* `organisms.py` (OrthRNN, parametrisation cached once per batch), `train.py`, `evaluate.py`, `scripts/run_m2.py`.
+- *Verification:* `uv run python scripts/run_m2.py` writes `results/m2/` with one JSON per seed and a δ-versus-excess-loss figure.
+- *Done when:* every seed has accuracy > 99.9% at length 200; median δ < 0.05; r ∈ {3, 5} with no μ between 10⁻⁴ and 10⁻² of the largest; character multiplicities within 0.05 of integers, matching ρ₃ or 2 ⊕ ρ₃, from the trace on D of one word per conjugacy class of S₄; both holonomy tests pass.
+
+**M3. Free tanh organism, penalty sweep, cost.** *Depends on:* M1.
+- *Outcome:* h′ = tanh(W_x h + b_x), learned h₀; λ ∈ {0, 0.01, 0.03, 0.1, 0.3, 1, 3, 10} × 5 seeds × {free, capped readout} = 80 runs, each with all metrics.
+- *Changes:* `organisms.py` (TanhRNN), penalty stage in `train.py`, robustness and amplitude diagnostics in `evaluate.py`, `scripts/run_m3.py`.
+- *Verification:* `uv run python scripts/run_m3.py --smoke` (one seed, λ ∈ {0, 0.1}, then the 10,000-step λ = 1 run from Risks) shows the penalty falling and fixes the penalty schedule; then the full run writes `results/m3/` and the figure of σ₅₀ against δ, coloured by λ, one panel per arm.
+- *Done when:* 80 metric files exist, the figure exists, and the verdict against these frozen predictions is written to `results/m3/verdict.md`:
+  - λ = 0: median δ > 0.3, and the median over visited (state, token) pairs of the largest eigenvalue of Q is below 1 (contraction).
+  - Free arm: some λ has median δ < 0.05 at accuracy > 99%, loop moduli within 0.05 of 1, whitened holonomy orthogonal within 0.05.
+  - σ₅₀ falls as δ falls (Spearman correlation over runs > 0.5).
+  - Capped arm: no prediction; report the lowest δ reached at accuracy > 99%.
+
+**M4. Negative control.** *Depends on:* M1; uses `train.py` from M3.
+- *Outcome:* the tanh organism on the reset monoid, λ = 0, 5 seeds.
+- *Changes:* `scripts/run_m4.py`.
+- *Verification:* `uv run python scripts/run_m4.py` writes `results/m4/`.
+- *Done when:* accuracy > 99% and median δ > 0.9 on reset tokens for every seed; δ on `keep` reported without a threshold.
+
+**M5. Payoff test.** *Depends on:* M2, M3.
+- *Outcome:* transported against fixed steering on the M2 models, the M3 λ = 0 models and the lowest-δ M3 models of each arm.
+- *Changes:* `steering.py`, `scripts/run_m5.py`.
+- *Verification:* `uv run python scripts/run_m5.py` writes `results/m5/` with KL-against-t curves at both ε.
+- *Done when:* KL(2ε)/KL(ε) is within 3.8–4.2 at ε_small; and the verdict is written against: slope of log KL against t for transported vectors within ±0.02 per step where median δ < 0.05, and below −0.05 for λ = 0 models; cosine between Δp and the permuted original Δp above 0.95 for transported vectors and lower for fixed ones; measured half-life within a factor 2 of the prediction from Q; one worked example of two paths to the same state giving equal KL and different target outputs.
+
+**Project verdict.** The hypothesis is supported if M3's free-arm prediction holds, M4 holds, and M5's slope prediction separates the low-δ models from the λ = 0 models.
+
+## Execution rules
+
+- `uv run pytest -q` passes before every commit. One commit per milestone on `main`; results JSON and figures are committed.
+- Every run takes its seed from the config and writes its config beside its metrics.
+- A failed prediction is a result: record it and continue. Never adjust a threshold to pass.
+- Stop and ask only before creating a remote, spending on compute, or changing a hypothesis or threshold.
+
+## Progress log
+
+**Progress**
+- [x] M1 hand-built organism and measurement library — 9 Dec 2026. 40 tests pass; `scripts/run_m1.py` passes 34 of 34 criteria (`results/m1/metrics.json`), loops to length 8 (336,178 per base state).
+- [ ] M2 orthogonal trained organism
+- [ ] M3 free tanh organism, penalty sweep, cost
+- [ ] M4 negative control
+- [ ] M5 payoff test
+
+**Surprises**
+- 7 Dec 2026 (spike): the penalty lowers δ by linearising the tanh network, not by finding a saturated isometric solution.
+- 7 Dec 2026 (spike): median δ stalled near 0.06 for λ = 0.1, 1 and 10, above the 0.05 threshold.
+- 7 Dec 2026 (spike): at λ = 1 the tanh model fails at 200 steps with no noise (21%) while staying at 100% at the training length of 24.
+
+**Decision log**
+- 7 Dec 2026: changes 1–12 above adopted over the draft. Changes 5 and 7 and the repository location were assumptions at this point.
+- 9 Dec 2026: Ayur confirmed all three: noise robustness is the cost axis; δ ≈ 0 in the linear regime counts as success, with the capped-readout arm added; local repo at `~/code/context-transport`, no GitHub remote. No change to the plan's content.
+
+- 9 Dec 2026, after an independent cold read of the plan (subagent, numpy checks of the hand-built model), before any M1 result:
+  - "Some metric" test redefined as above. The draft version averaged holonomies per element first, which shows a fake contraction when two isometric loops disagree, and it could not fail on an exact representation. The new version is checked against four unit cases: accepts a conjugated rotation group, accepts isometric loops that disagree, rejects an unbounded pair, rejects a contraction.
+  - Both holonomy tests are made per loop; the 0.05 threshold for the Fisher test applies to the median over loops.
+  - M1 gained two fixtures, because three of its original criteria could not fail: the invariance check now also runs on the sanity-break model (where δ is not zero), and the cutoff is exercised by a rank-5 model whose states barely separate along two directions. The hand-built 2 ⊕ ρ₃ model is added because it is the solution trained models are expected to find.
+  - "μ gap over 100×" dropped: r cannot exceed the Fisher's rank, so the gap is infinite whenever r = 5. Replaced by the flag on μ near the cutoff.
+  - Leakage: documented as identically zero at r = rank F and undefined on reset tokens.
+  - σ₅₀: noise scaled by 1/√r, finer grid, interpolation and censoring rules stated.
+  - M2 characters: taken from one word per conjugacy class, since loops only give the C₄ elements.
+  - Whitening uses a Cholesky factor, not the eigendecomposition written in the draft; the reported numbers are the same and the gradient is stable. No ridge in measurement code; ridge 1e-9 only in the training penalty.
+  - Not changed: M4's δ > 0.9 on reset tokens. The reviewer doubts it by argument; the spike measured 0.9995. If it fails, that is a result.
+  - Open: M5's slope band (see question to Ayur, 9 Dec).
+
+**Outcome**
+- M1 done.

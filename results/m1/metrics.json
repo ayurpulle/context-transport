@@ -1,0 +1,2102 @@
+{
+ "milestone": "M1",
+ "passed": true,
+ "max_loop_len": 8,
+ "seconds": 19.9,
+ "criteria": [
+  {
+   "criterion": "exact beta=0.5: all 36 (state, token) pairs measured",
+   "value": 36,
+   "required": "36",
+   "pass": true
+  },
+  {
+   "criterion": "exact beta=0.5: max defect",
+   "value": 2.220446049250313e-16,
+   "required": "< 1e-10",
+   "pass": true
+  },
+  {
+   "criterion": "exact beta=0.5: whitened holonomy orthogonal (max over loops)",
+   "value": 4.440892098500626e-16,
+   "required": "< 1e-10",
+   "pass": true
+  },
+  {
+   "criterion": "exact beta=0.5: holonomy angles vs {0, +-90, 180} by stabiliser element (deg)",
+   "value": 0.0,
+   "required": "< 1e-6",
+   "pass": true
+  },
+  {
+   "criterion": "exact beta=0.5: every loop closes",
+   "value": [
+    336178,
+    336178,
+    336178,
+    336178,
+    336178,
+    336178
+   ],
+   "required": "n_used == n_loops",
+   "pass": true
+  },
+  {
+   "criterion": "exact beta=2.0: all 36 (state, token) pairs measured",
+   "value": 36,
+   "required": "36",
+   "pass": true
+  },
+  {
+   "criterion": "exact beta=2.0: max defect",
+   "value": 2.5639502485114184e-16,
+   "required": "< 1e-10",
+   "pass": true
+  },
+  {
+   "criterion": "exact beta=2.0: whitened holonomy orthogonal (max over loops)",
+   "value": 4.440892098500626e-16,
+   "required": "< 1e-10",
+   "pass": true
+  },
+  {
+   "criterion": "exact beta=2.0: holonomy angles vs {0, +-90, 180} by stabiliser element (deg)",
+   "value": 0.0,
+   "required": "< 1e-6",
+   "pass": true
+  },
+  {
+   "criterion": "exact beta=2.0: every loop closes",
+   "value": [
+    336178,
+    336178,
+    336178,
+    336178,
+    336178,
+    336178
+   ],
+   "required": "n_used == n_loops",
+   "pass": true
+  },
+  {
+   "criterion": "exact beta=5.0: all 36 (state, token) pairs measured",
+   "value": 36,
+   "required": "36",
+   "pass": true
+  },
+  {
+   "criterion": "exact beta=5.0: max defect",
+   "value": 5.128804569909476e-15,
+   "required": "< 1e-10",
+   "pass": true
+  },
+  {
+   "criterion": "exact beta=5.0: whitened holonomy orthogonal (max over loops)",
+   "value": 2.56858233983649e-16,
+   "required": "< 1e-10",
+   "pass": true
+  },
+  {
+   "criterion": "exact beta=5.0: holonomy angles vs {0, +-90, 180} by stabiliser element (deg)",
+   "value": 1.4210854715202004e-14,
+   "required": "< 1e-6",
+   "pass": true
+  },
+  {
+   "criterion": "exact beta=5.0: every loop closes",
+   "value": [
+    336178,
+    336178,
+    336178,
+    336178,
+    336178,
+    336178
+   ],
+   "required": "n_used == n_loops",
+   "pass": true
+  },
+  {
+   "criterion": "sanity break: distinct states",
+   "value": 6,
+   "required": "6",
+   "pass": true
+  },
+  {
+   "criterion": "sanity break: accuracy",
+   "value": 1.0,
+   "required": "1.0",
+   "pass": true
+  },
+  {
+   "criterion": "sanity break: median defect",
+   "value": 1.3484534661402479,
+   "required": "> 0.5",
+   "pass": true
+  },
+  {
+   "criterion": "sanity break: loop eigenvalue moduli, distance from 1",
+   "value": 2.886579864025407e-15,
+   "required": "< 1e-9",
+   "pass": true
+  },
+  {
+   "criterion": "sanity break: some metric is compatible (residual)",
+   "value": 1.9027036415289344e-15,
+   "required": "< 0.05",
+   "pass": true
+  },
+  {
+   "criterion": "sanity break: Fisher metric is not compatible (median loop orthogonality error)",
+   "value": 0.44486801739379045,
+   "required": "> 0.05",
+   "pass": true
+  },
+  {
+   "criterion": "invariance under h -> A h (exact): change in defect",
+   "value": 2.1150500784274416e-15,
+   "required": "< 1e-9",
+   "pass": true
+  },
+  {
+   "criterion": "invariance under h -> A h (exact): change in holonomy spectra",
+   "value": 4.391274443635754e-15,
+   "required": "< 1e-9",
+   "pass": true
+  },
+  {
+   "criterion": "invariance under h -> A h (sanity break): change in defect",
+   "value": 3.019806626980426e-14,
+   "required": "< 1e-9",
+   "pass": true
+  },
+  {
+   "criterion": "invariance under h -> A h (sanity break): change in holonomy spectra",
+   "value": 2.864375403532904e-14,
+   "required": "< 1e-9",
+   "pass": true
+  },
+  {
+   "criterion": "embedded R^32: rank of the raw state span",
+   "value": 32,
+   "required": "32",
+   "pass": true
+  },
+  {
+   "criterion": "embedded R^32: r",
+   "value": 3,
+   "required": "3",
+   "pass": true
+  },
+  {
+   "criterion": "embedded R^32: max defect",
+   "value": 3.4518967847025947e-16,
+   "required": "< 1e-10",
+   "pass": true
+  },
+  {
+   "criterion": "embedded R^32: holonomy angles (deg)",
+   "value": 0.0,
+   "required": "< 1e-6",
+   "pass": true
+  },
+  {
+   "criterion": "2 + rho_3 model: r",
+   "value": 5,
+   "required": "5",
+   "pass": true
+  },
+  {
+   "criterion": "2 + rho_3 model: max defect",
+   "value": 1.4875858987144312e-15,
+   "required": "< 1e-10",
+   "pass": true
+  },
+  {
+   "criterion": "2 + rho_3 model: holonomy angles (deg)",
+   "value": 2.413692530927361e-14,
+   "required": "< 1e-6",
+   "pass": true
+  },
+  {
+   "criterion": "cutoff fixture (rank-5 Fisher, two directions barely separate the states): r",
+   "value": 3,
+   "required": "3",
+   "pass": true
+  },
+  {
+   "criterion": "cutoff fixture: max defect",
+   "value": 2.989353049392948e-16,
+   "required": "< 1e-10",
+   "pass": true
+  }
+ ],
+ "models": {
+  "exact_beta_0.5": {
+   "task": "cube",
+   "accuracy": 1.0,
+   "r": 3,
+   "mu": [
+    0.02700669287392504,
+    0.02700669287392504,
+    0.02700669287392504
+   ],
+   "mu_gap": Infinity,
+   "raw_state_span_rank": 3,
+   "within_over_between": 0.0,
+   "min_between_fisher_distance": 0.40254211859574424,
+   "pairs_covered": 36,
+   "pairs_total": 36,
+   "delta": {
+    "median": 2.220446049250313e-16,
+    "q90": 2.220446049250313e-16,
+    "max": 2.220446049250313e-16,
+    "min": 2.220446049250313e-16
+   },
+   "q_eig_min": {
+    "median": 1.0000000000000002,
+    "q90": 1.0000000000000002,
+    "max": 1.0000000000000002,
+    "min": 1.0000000000000002
+   },
+   "q_eig_max": {
+    "median": 1.0000000000000002,
+    "q90": 1.0000000000000002,
+    "max": 1.0000000000000002,
+    "min": 1.0000000000000002
+   },
+   "leakage": {
+    "median": -2.220446049250313e-16,
+    "q90": -2.220446049250313e-16,
+    "max": -2.220446049250313e-16,
+    "min": -2.220446049250313e-16
+   },
+   "fisher_min_eig_on_D": 0.07993283173280709,
+   "holonomy": {
+    "0": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 0.0,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        1.0000000000000002,
+        1.0000000000000002,
+        1.0000000000000002
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        1.0000000000000002,
+        1.0000000000000002,
+        1.0000000000000002
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      }
+     },
+     "loop_moduli_min": 1.0,
+     "loop_moduli_max": 1.0000000000000002,
+     "fisher_orthogonality_error_median": 4.440892098500626e-16,
+     "fisher_orthogonality_error_max": 4.440892098500626e-16,
+     "some_metric_residual": 4.440892098500626e-16,
+     "some_metric_conditioning": 1.0,
+     "all_elements_seen": true
+    },
+    "1": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 0.0,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        1.0000000000000002,
+        1.0000000000000002,
+        1.0000000000000002
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        1.0000000000000002,
+        1.0000000000000002,
+        1.0000000000000002
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      }
+     },
+     "loop_moduli_min": 1.0,
+     "loop_moduli_max": 1.0000000000000002,
+     "fisher_orthogonality_error_median": 4.440892098500626e-16,
+     "fisher_orthogonality_error_max": 4.440892098500626e-16,
+     "some_metric_residual": 4.440892098500626e-16,
+     "some_metric_conditioning": 1.0,
+     "all_elements_seen": true
+    },
+    "2": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 0.0,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        1.0000000000000002,
+        1.0000000000000002,
+        1.0000000000000002
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        1.0000000000000002,
+        1.0000000000000002,
+        1.0000000000000002
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      }
+     },
+     "loop_moduli_min": 1.0,
+     "loop_moduli_max": 1.0000000000000002,
+     "fisher_orthogonality_error_median": 4.440892098500626e-16,
+     "fisher_orthogonality_error_max": 4.440892098500626e-16,
+     "some_metric_residual": 4.440892098500626e-16,
+     "some_metric_conditioning": 1.0,
+     "all_elements_seen": true
+    },
+    "3": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 0.0,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        1.0000000000000002,
+        1.0000000000000002,
+        1.0000000000000002
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        1.0000000000000002,
+        1.0000000000000002,
+        1.0000000000000002
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      }
+     },
+     "loop_moduli_min": 1.0,
+     "loop_moduli_max": 1.0000000000000002,
+     "fisher_orthogonality_error_median": 4.440892098500626e-16,
+     "fisher_orthogonality_error_max": 4.440892098500626e-16,
+     "some_metric_residual": 4.440892098500626e-16,
+     "some_metric_conditioning": 1.0,
+     "all_elements_seen": true
+    },
+    "4": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 0.0,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        1.0000000000000002,
+        1.0000000000000002,
+        1.0000000000000002
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        1.0000000000000002,
+        1.0000000000000002,
+        1.0000000000000002
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      }
+     },
+     "loop_moduli_min": 1.0,
+     "loop_moduli_max": 1.0000000000000002,
+     "fisher_orthogonality_error_median": 4.440892098500626e-16,
+     "fisher_orthogonality_error_max": 4.440892098500626e-16,
+     "some_metric_residual": 4.440892098500626e-16,
+     "some_metric_conditioning": 1.0,
+     "all_elements_seen": true
+    },
+    "5": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 0.0,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        1.0000000000000002,
+        1.0000000000000002,
+        1.0000000000000002
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        1.0000000000000002,
+        1.0000000000000002,
+        1.0000000000000002
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      }
+     },
+     "loop_moduli_min": 1.0,
+     "loop_moduli_max": 1.0000000000000002,
+     "fisher_orthogonality_error_median": 4.440892098500626e-16,
+     "fisher_orthogonality_error_max": 4.440892098500626e-16,
+     "some_metric_residual": 4.440892098500626e-16,
+     "some_metric_conditioning": 1.0,
+     "all_elements_seen": true
+    }
+   }
+  },
+  "exact_beta_2.0": {
+   "task": "cube",
+   "accuracy": 1.0,
+   "r": 3,
+   "mu": [
+    0.26836723108265903,
+    0.2683672310826589,
+    0.2683672310826589
+   ],
+   "mu_gap": Infinity,
+   "raw_state_span_rank": 3,
+   "within_over_between": 0.0,
+   "min_between_fisher_distance": 1.268937897020951,
+   "pairs_covered": 36,
+   "pairs_total": 36,
+   "delta": {
+    "median": 2.220446049250313e-16,
+    "q90": 2.5639502485114184e-16,
+    "max": 2.5639502485114184e-16,
+    "min": 0.0
+   },
+   "q_eig_min": {
+    "median": 0.9999999999999998,
+    "q90": 1.0,
+    "max": 1.0,
+    "min": 0.9999999999999998
+   },
+   "q_eig_max": {
+    "median": 1.0000000000000002,
+    "q90": 1.0000000000000004,
+    "max": 1.0000000000000004,
+    "min": 0.9999999999999998
+   },
+   "leakage": {
+    "median": 0.0,
+    "q90": 1.1102230246251565e-16,
+    "max": 1.1102230246251565e-16,
+    "min": 0.0
+   },
+   "fisher_min_eig_on_D": 0.6941798256157046,
+   "holonomy": {
+    "0": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 0.0,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        0.9999999999999998,
+        0.9999999999999998,
+        1.0000000000000002
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 9.064933036736789e-17,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        0.9999999999999998,
+        0.9999999999999998,
+        1.0000000000000002
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        0.9999999999999998,
+        0.9999999999999998,
+        1.0000000000000002
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 9.064933036736789e-17,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        0.9999999999999998,
+        0.9999999999999998,
+        1.0000000000000002
+       ]
+      }
+     },
+     "loop_moduli_min": 0.9999999999999998,
+     "loop_moduli_max": 1.0000000000000002,
+     "fisher_orthogonality_error_median": 4.440892098500626e-16,
+     "fisher_orthogonality_error_max": 4.440892098500626e-16,
+     "some_metric_residual": 4.440892098500626e-16,
+     "some_metric_conditioning": 1.0,
+     "all_elements_seen": true
+    },
+    "1": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 0.0,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        0.9999999999999998,
+        0.9999999999999998,
+        1.0000000000000002
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 9.064933036736789e-17,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        0.9999999999999998,
+        0.9999999999999998,
+        1.0000000000000002
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        0.9999999999999998,
+        0.9999999999999998,
+        1.0000000000000002
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 9.064933036736789e-17,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        0.9999999999999998,
+        0.9999999999999998,
+        1.0000000000000002
+       ]
+      }
+     },
+     "loop_moduli_min": 0.9999999999999998,
+     "loop_moduli_max": 1.0000000000000002,
+     "fisher_orthogonality_error_median": 4.440892098500626e-16,
+     "fisher_orthogonality_error_max": 4.440892098500626e-16,
+     "some_metric_residual": 4.440892098500626e-16,
+     "some_metric_conditioning": 1.0,
+     "all_elements_seen": true
+    },
+    "2": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 0.0,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        0.9999999999999998,
+        0.9999999999999998,
+        1.0000000000000002
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 9.064933036736789e-17,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        0.9999999999999998,
+        0.9999999999999998,
+        1.0000000000000002
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        0.9999999999999998,
+        0.9999999999999998,
+        1.0000000000000002
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 9.064933036736789e-17,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        0.9999999999999998,
+        0.9999999999999998,
+        1.0000000000000002
+       ]
+      }
+     },
+     "loop_moduli_min": 0.9999999999999998,
+     "loop_moduli_max": 1.0000000000000002,
+     "fisher_orthogonality_error_median": 4.440892098500626e-16,
+     "fisher_orthogonality_error_max": 4.440892098500626e-16,
+     "some_metric_residual": 4.440892098500626e-16,
+     "some_metric_conditioning": 1.0,
+     "all_elements_seen": true
+    },
+    "3": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 0.0,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        0.9999999999999998,
+        0.9999999999999998,
+        1.0000000000000002
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 9.064933036736789e-17,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        0.9999999999999998,
+        0.9999999999999998,
+        1.0000000000000002
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        0.9999999999999998,
+        0.9999999999999998,
+        1.0000000000000002
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 9.064933036736789e-17,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        0.9999999999999998,
+        0.9999999999999998,
+        1.0000000000000002
+       ]
+      }
+     },
+     "loop_moduli_min": 0.9999999999999998,
+     "loop_moduli_max": 1.0000000000000002,
+     "fisher_orthogonality_error_median": 4.440892098500626e-16,
+     "fisher_orthogonality_error_max": 4.440892098500626e-16,
+     "some_metric_residual": 4.440892098500626e-16,
+     "some_metric_conditioning": 1.0,
+     "all_elements_seen": true
+    },
+    "4": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 0.0,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     },
+     "loop_moduli_min": 1.0,
+     "loop_moduli_max": 1.0,
+     "fisher_orthogonality_error_median": 0.0,
+     "fisher_orthogonality_error_max": 0.0,
+     "some_metric_residual": 0.0,
+     "some_metric_conditioning": 1.0,
+     "all_elements_seen": true
+    },
+    "5": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 0.0,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 0.0,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     },
+     "loop_moduli_min": 1.0,
+     "loop_moduli_max": 1.0,
+     "fisher_orthogonality_error_median": 0.0,
+     "fisher_orthogonality_error_max": 0.0,
+     "some_metric_residual": 0.0,
+     "some_metric_conditioning": 1.0,
+     "all_elements_seen": true
+    }
+   }
+  },
+  "exact_beta_5.0": {
+   "task": "cube",
+   "accuracy": 1.0,
+   "r": 3,
+   "mu": [
+    0.14436125821340823,
+    0.14436125821340762,
+    0.14436125821340762
+   ],
+   "mu_gap": Infinity,
+   "raw_state_span_rank": 3,
+   "within_over_between": 0.0,
+   "min_between_fisher_distance": 0.9306812286064684,
+   "pairs_covered": 36,
+   "pairs_total": 36,
+   "delta": {
+    "median": 1.3094973456425324e-16,
+    "q90": 5.128739675628998e-15,
+    "max": 5.128804569909476e-15,
+    "min": 1.541893630511917e-17
+   },
+   "q_eig_min": {
+    "median": 0.9999999999999999,
+    "q90": 1.0,
+    "max": 1.0,
+    "min": 0.9999999999999912
+   },
+   "q_eig_max": {
+    "median": 1.0000000000000002,
+    "q90": 1.0000000000000089,
+    "max": 1.0000000000000089,
+    "min": 1.0
+   },
+   "leakage": {
+    "median": 0.0,
+    "q90": 0.0,
+    "max": 0.0,
+    "min": -2.220446049250313e-16
+   },
+   "fisher_min_eig_on_D": 0.3280411610810702,
+   "holonomy": {
+    "0": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 0.0,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 3.558195749863461e-33,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 5.3372936247951914e-33,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 5.3372936247951914e-33,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 5.3372936247951914e-33,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      }
+     },
+     "loop_moduli_min": 1.0,
+     "loop_moduli_max": 1.0000000000000002,
+     "fisher_orthogonality_error_median": 2.56858233983649e-16,
+     "fisher_orthogonality_error_max": 2.56858233983649e-16,
+     "some_metric_residual": 2.5685823398364893e-16,
+     "some_metric_conditioning": 1.0,
+     "all_elements_seen": true
+    },
+    "1": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 0.0,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 3.558195749863461e-33,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 5.3372936247951914e-33,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 5.3372936247951914e-33,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 5.3372936247951914e-33,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     },
+     "loop_moduli_min": 1.0,
+     "loop_moduli_max": 1.0,
+     "fisher_orthogonality_error_median": 1.541893630511917e-17,
+     "fisher_orthogonality_error_max": 1.541893630511917e-17,
+     "some_metric_residual": 1.541893630511917e-17,
+     "some_metric_conditioning": 1.0,
+     "all_elements_seen": true
+    },
+    "2": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 0.0,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 3.558195749863461e-33,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 5.3372936247951914e-33,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 5.3372936247951914e-33,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 5.3372936247951914e-33,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      }
+     },
+     "loop_moduli_min": 1.0,
+     "loop_moduli_max": 1.0000000000000002,
+     "fisher_orthogonality_error_median": 2.56858233983649e-16,
+     "fisher_orthogonality_error_max": 2.56858233983649e-16,
+     "some_metric_residual": 2.5685823398364893e-16,
+     "some_metric_conditioning": 1.0,
+     "all_elements_seen": true
+    },
+    "3": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 0.0,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 3.558195749863461e-33,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 5.3372936247951914e-33,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 5.3372936247951914e-33,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 5.3372936247951914e-33,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     },
+     "loop_moduli_min": 1.0,
+     "loop_moduli_max": 1.0,
+     "fisher_orthogonality_error_median": 1.541893630511917e-17,
+     "fisher_orthogonality_error_max": 1.541893630511917e-17,
+     "some_metric_residual": 1.541893630511917e-17,
+     "some_metric_conditioning": 1.0,
+     "all_elements_seen": true
+    },
+    "4": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 0.0,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 1.1102230246251565e-16,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        0.9999999999999994,
+        0.9999999999999998,
+        0.9999999999999998
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 1.3343234061987978e-33,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        0.9999999999999996,
+        0.9999999999999996,
+        0.9999999999999999
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 1.1102230246251565e-16,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        0.9999999999999994,
+        0.9999999999999998,
+        0.9999999999999998
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 1.3343234061987978e-33,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        0.9999999999999996,
+        0.9999999999999996,
+        0.9999999999999999
+       ]
+      }
+     },
+     "loop_moduli_min": 0.9999999999999993,
+     "loop_moduli_max": 0.9999999999999999,
+     "fisher_orthogonality_error_median": 2.237934547571999e-16,
+     "fisher_orthogonality_error_max": 2.2548657840716886e-16,
+     "some_metric_residual": 2.220874236478812e-16,
+     "some_metric_conditioning": 1.0,
+     "all_elements_seen": true
+    },
+    "5": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 0.0,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 9.064933036736789e-17,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        0.9999999999999998,
+        0.9999999999999999,
+        1.0
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 8.895489374658652e-34,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        0.9999999999999999,
+        0.9999999999999999,
+        1.0
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 9.064933036736789e-17,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        0.9999999999999998,
+        0.9999999999999999,
+        1.0
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 8.895489374658652e-34,
+       "angles_deg": [
+        -90.00000000000001,
+        0.0,
+        90.00000000000001
+       ],
+       "moduli": [
+        0.9999999999999999,
+        0.9999999999999999,
+        1.0
+       ]
+      }
+     },
+     "loop_moduli_min": 0.9999999999999999,
+     "loop_moduli_max": 1.0,
+     "fisher_orthogonality_error_median": 1.8343638733920396e-16,
+     "fisher_orthogonality_error_max": 1.8549823408773436e-16,
+     "some_metric_residual": 1.8135110021846862e-16,
+     "some_metric_conditioning": 1.0,
+     "all_elements_seen": true
+    }
+   }
+  },
+  "sanity_break": {
+   "task": "cube",
+   "accuracy": 1.0,
+   "r": 3,
+   "mu": [
+    0.6248047989220652,
+    0.19605326476593615,
+    0.158871777565788
+   ],
+   "mu_gap": Infinity,
+   "raw_state_span_rank": 3,
+   "within_over_between": 1.9591197741527378e-31,
+   "min_between_fisher_distance": 1.098417258892537,
+   "pairs_covered": 36,
+   "pairs_total": 36,
+   "delta": {
+    "median": 1.3484534661402479,
+    "q90": 4.614349814318907,
+    "max": 4.736307027399492,
+    "min": 0.47547048563257793
+   },
+   "q_eig_min": {
+    "median": 0.3107277853218514,
+    "q90": 0.5917172895738855,
+    "max": 0.6308957618592532,
+    "min": 0.10980431111351167
+   },
+   "q_eig_max": {
+    "median": 3.0467965346068353,
+    "q90": 8.609918145866729,
+    "max": 9.107110548384908,
+    "min": 1.585047896110436
+   },
+   "leakage": {
+    "median": 1.1102230246251565e-16,
+    "q90": 4.440892098500626e-16,
+    "max": 9.992007221626409e-16,
+    "min": -8.881784197001252e-16
+   },
+   "fisher_min_eig_on_D": 0.36744838337467567,
+   "holonomy": {
+    "4": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 1.3233525012866203e-15,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 4.479340604293874e-16,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        0.9999999999999994,
+        1.0,
+        1.0
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 7.12044400095733e-16,
+       "angles_deg": [
+        -90.00000000000001,
+        0.0,
+        90.00000000000001
+       ],
+       "moduli": [
+        0.9999999999999989,
+        0.9999999999999989,
+        1.000000000000001
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 4.967930030997719e-16,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        0.9999999999999994,
+        1.0,
+        1.000000000000001
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 6.131007156534125e-16,
+       "angles_deg": [
+        -90.00000000000001,
+        0.0,
+        90.00000000000001
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000013
+       ]
+      }
+     },
+     "loop_moduli_min": 0.9999999999999981,
+     "loop_moduli_max": 1.0000000000000029,
+     "fisher_orthogonality_error_median": 0.44486801739379045,
+     "fisher_orthogonality_error_max": 1.6894575529072513,
+     "some_metric_residual": 1.9027036415289344e-15,
+     "some_metric_conditioning": 0.26011309966098295,
+     "all_elements_seen": true
+    }
+   }
+  },
+  "invariance_cond_A": 3.7985136321611113,
+  "embedded_32": {
+   "task": "cube",
+   "accuracy": 1.0,
+   "r": 3,
+   "mu": [
+    0.2683672310826589,
+    0.2683672310826589,
+    0.2683672310826589,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mu_gap": 1.2061048223482616e+307,
+   "raw_state_span_rank": 32,
+   "within_over_between": 35.29256454376123,
+   "min_between_fisher_distance": 1.268937897020951,
+   "pairs_covered": 36,
+   "pairs_total": 36,
+   "delta": {
+    "median": 2.64289759741082e-16,
+    "q90": 3.4518967847025947e-16,
+    "max": 3.4518967847025947e-16,
+    "min": 2.220683402032612e-16
+   },
+   "q_eig_min": {
+    "median": 0.9999999999999997,
+    "q90": 1.0,
+    "max": 1.0,
+    "min": 0.9999999999999996
+   },
+   "q_eig_max": {
+    "median": 1.0000000000000002,
+    "q90": 1.0000000000000004,
+    "max": 1.0000000000000004,
+    "min": 1.0
+   },
+   "leakage": {
+    "median": -2.220446049250313e-16,
+    "q90": -2.220446049250313e-16,
+    "max": -2.220446049250313e-16,
+    "min": -4.440892098500626e-16
+   },
+   "fisher_min_eig_on_D": 0.6437031890107046,
+   "holonomy": {
+    "4": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 0.0,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 1.2819751242557092e-16,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 1.0281652362076414e-33,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 1.2819751242557092e-16,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 1.0281652362076414e-33,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        90.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0
+       ]
+      }
+     },
+     "loop_moduli_min": 1.0,
+     "loop_moduli_max": 1.0000000000000004,
+     "fisher_orthogonality_error_median": 5.127900497022837e-16,
+     "fisher_orthogonality_error_max": 5.127968787150746e-16,
+     "some_metric_residual": 4.941247214777362e-16,
+     "some_metric_conditioning": 1.0,
+     "all_elements_seen": true
+    }
+   }
+  },
+  "simplex_r5": {
+   "task": "cube",
+   "accuracy": 1.0,
+   "r": 5,
+   "mu": [
+    0.18056600573743364,
+    0.18056600573743353,
+    0.1805660057374335,
+    0.031968267701582995,
+    0.03196826770158295
+   ],
+   "mu_gap": Infinity,
+   "raw_state_span_rank": 5,
+   "within_over_between": 1.4840029284033631e-30,
+   "min_between_fisher_distance": 1.1292500345955716,
+   "pairs_covered": 36,
+   "pairs_total": 36,
+   "delta": {
+    "median": 7.369936399763768e-16,
+    "q90": 9.994764861147219e-16,
+    "max": 1.4875858987144312e-15,
+    "min": 2.882595656333644e-16
+   },
+   "q_eig_min": {
+    "median": 0.999999999999999,
+    "q90": 0.9999999999999996,
+    "max": 1.0000000000000002,
+    "min": 0.9999999999999961
+   },
+   "q_eig_max": {
+    "median": 1.000000000000001,
+    "q90": 1.0000000000000018,
+    "max": 1.0000000000000036,
+    "min": 0.9999999999999998
+   },
+   "leakage": {
+    "median": 2.220446049250313e-16,
+    "q90": 5.551115123125783e-16,
+    "max": 1.2212453270876722e-15,
+    "min": -6.661338147750939e-16
+   },
+   "fisher_min_eig_on_D": 0.05915013270098756,
+   "holonomy": {
+    "4": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 9.30538236576909e-16,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 4.900431935707956e-16,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        0.9999999999999994,
+        0.9999999999999996,
+        1.0000000000000007,
+        1.0000000000000007,
+        1.0000000000000022
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 5.080896524864888e-16,
+       "angles_deg": [
+        -90.0,
+        0.0,
+        0.0,
+        90.0,
+        180.0
+       ],
+       "moduli": [
+        1.0000000000000004,
+        1.0000000000000004,
+        1.000000000000001,
+        1.0000000000000013,
+        1.0000000000000022
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 6.834007076506427e-16,
+       "angles_deg": [
+        -2.413692530927361e-14,
+        0.0,
+        2.413692530927361e-14,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        0.9999999999999993,
+        1.0000000000000004,
+        1.0000000000000004,
+        1.000000000000001,
+        1.0000000000000022
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 5.293679209361664e-16,
+       "angles_deg": [
+        -90.00000000000001,
+        0.0,
+        0.0,
+        90.00000000000001,
+        180.0
+       ],
+       "moduli": [
+        1.0,
+        1.0000000000000004,
+        1.0000000000000004,
+        1.000000000000001,
+        1.0000000000000029
+       ]
+      }
+     },
+     "loop_moduli_min": 0.9999999999999974,
+     "loop_moduli_max": 1.0000000000000044,
+     "fisher_orthogonality_error_median": 3.98858358113369e-15,
+     "fisher_orthogonality_error_max": 5.357780116147873e-15,
+     "some_metric_residual": 4.001249957947209e-15,
+     "some_metric_conditioning": 0.9999999999788536,
+     "all_elements_seen": true
+    }
+   }
+  },
+  "cutoff_fixture": {
+   "task": "cube",
+   "accuracy": 1.0,
+   "r": 3,
+   "mu": [
+    0.26827555773280853,
+    0.26827555773280826,
+    0.2682755577328082,
+    4.812278825427896e-08,
+    4.8122788135639415e-08
+   ],
+   "mu_gap": 5574813.253032025,
+   "raw_state_span_rank": 5,
+   "within_over_between": 2.030726290509691e-36,
+   "min_between_fisher_distance": 1.2687212598256479,
+   "pairs_covered": 36,
+   "pairs_total": 36,
+   "delta": {
+    "median": 1.9829245165131397e-16,
+    "q90": 2.969229736799126e-16,
+    "max": 2.989353049392948e-16,
+    "min": 1.693668191907721e-17
+   },
+   "q_eig_min": {
+    "median": 0.9999999999999999,
+    "q90": 1.0,
+    "max": 1.0,
+    "min": 0.9999999999999991
+   },
+   "q_eig_max": {
+    "median": 1.0000000000000002,
+    "q90": 1.0000000000000007,
+    "max": 1.0000000000000009,
+    "min": 1.0
+   },
+   "leakage": {
+    "median": -4.440892098500626e-16,
+    "q90": -2.220446049250313e-16,
+    "max": -2.220446049250313e-16,
+    "min": -8.881784197001252e-16
+   },
+   "fisher_min_eig_on_D": 0.6938399368530993,
+   "holonomy": {
+    "4": {
+     "n_loops": 336178,
+     "n_used": 336178,
+     "closure_gap_max": 1.2122864118139787e-18,
+     "elements": {
+      "0": {
+       "count": 144222,
+       "path_dependence": 2.6283122978520365e-32,
+       "angles_deg": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      },
+      "1": {
+       "count": 24037,
+       "path_dependence": 4.524137540346818e-16,
+       "angles_deg": [
+        -89.99999999999999,
+        0.0,
+        89.99999999999999
+       ],
+       "moduli": [
+        0.9999999999999994,
+        0.9999999999999998,
+        0.9999999999999998
+       ]
+      },
+      "2": {
+       "count": 143882,
+       "path_dependence": 1.0632524775553627e-16,
+       "angles_deg": [
+        0.0,
+        180.0,
+        180.0
+       ],
+       "moduli": [
+        1.0,
+        1.0,
+        1.0000000000000002
+       ]
+      },
+      "3": {
+       "count": 24037,
+       "path_dependence": 4.281921656285468e-16,
+       "angles_deg": [
+        -89.99999999999999,
+        0.0,
+        89.99999999999999
+       ],
+       "moduli": [
+        0.9999999999999991,
+        0.9999999999999991,
+        0.9999999999999998
+       ]
+      }
+     },
+     "loop_moduli_min": 0.9999999999999996,
+     "loop_moduli_max": 1.0000000000000007,
+     "fisher_orthogonality_error_median": 2.2091967919561518e-16,
+     "fisher_orthogonality_error_max": 2.8929481836460495e-16,
+     "some_metric_residual": 2.4775655892927104e-16,
+     "some_metric_conditioning": 1.0,
+     "all_elements_seen": true
+    }
+   }
+  }
+ }
+}
