@@ -1,17 +1,19 @@
-"""Build the interactive figures in interactive/: self-contained HTML files that run the real models in the browser.
+"""Build the interactive figures and the essay that embeds them: self-contained HTML files that run the real models.
 
     uv run python scripts/build_interactive.py
 
 Needs the checkpoints from run_m2.py --steps 6000 and run_m3.py. Writes
-  interactive/data/models.json     weights of four organisms and the basis of their test subspace
-  interactive/data/reference.json  values computed here, which scripts/check_interactive.mjs compares with the JavaScript
-  interactive/data/runs.json       the 80 runs of the M3 sweep
-  interactive/carry.html, loops.html, runs.html   the figures, with script and data inlined
+  interactive/data/*.json      exported weights, the 80 sweep runs, the M2 training curves, and reference
+                               values that scripts/check_interactive.mjs compares with the JavaScript
+  interactive/index.html       the essay (blog/post.md) with all four figures in place
+  interactive/{carry,loops,runs,plateau}.html   each figure on its own
 """
 
 from __future__ import annotations
 
 import json
+import re
+from html import escape as html_escape
 from pathlib import Path
 
 import torch
@@ -112,14 +114,81 @@ def main():
         "delta": [min(m["delta"]["median"] for m in orth), max(m["delta"]["median"] for m in orth)]}}
     (OUT / "data" / "runs.json").write_text(json.dumps(runs_payload, separators=(",", ":")))
 
-    core = (SRC / "core.js").read_text()
-    for name, template, data in (("carry", "carry.html", payload), ("loops", "carry.html", payload),
-                                 ("runs", "runs.html", runs_payload)):
+    floor = train.optimal_loss(0.1)
+    points = [{"seed": seed, "step": row["step"], "excess": row["probe_loss"] - floor, "delta": row["probe_delta_median"],
+               "r": row["probe_r"]}
+              for seed, m in enumerate(orth) for row in m["logs"]["base"] if row["probe_loss"] - floor > 0]
+    ratios = sorted(p["delta"] / p["excess"] ** 0.5 for p in points if p["r"] == 5 and p["excess"] < 1e-3)
+    plateau = {"points": points, "ratio": ratios[len(ratios) // 2]}
+    (OUT / "data" / "training.json").write_text(json.dumps(plateau, separators=(",", ":")))
+    print(f"training curve: {len(points)} points, median delta / sqrt(excess) = {plateau['ratio']:.2f}")
+
+    data = {**payload, **runs_payload, "plateau": plateau}
+    parts = {"/*__CSS__*/": (SRC / "widgets.css").read_text(), "/*__CORE__*/": (SRC / "core.js").read_text(),
+             "/*__WIDGETS__*/": (SRC / "widgets.js").read_text()}
+
+    def assemble(template: str, fields: dict, page_data: dict) -> str:
         html = (SRC / template).read_text()
-        html = html.replace("/*__CORE__*/", core).replace("/*__DATA__*/", json.dumps(data, separators=(",", ":")))
-        html = html.replace("__MODE__", name)
+        for key, value in {**fields, **parts}.items():
+            html = html.replace(key, value)
+        return html.replace("/*__DATA__*/", json.dumps(page_data, separators=(",", ":")))
+
+    pages = {
+        "carry": ("Carry a steering vector, or keep it fixed", "mountSteering", '{ mode: "carry" }', payload),
+        "loops": ("Three ways home, three different vectors", "mountSteering", '{ mode: "loops" }', payload),
+        "runs": ("All 80 training runs of the tanh network", "mountRuns", "{}", runs_payload),
+        "plateau": ("Defect against how exact the fit is", "mountPlateau", "{}", {"plateau": plateau}),
+    }
+    for name, (title, mount, opts, page_data) in pages.items():
+        html = assemble("page.html", {"__TITLE__": title, "__MOUNT__": mount, "__OPTS__": opts}, page_data)
         (OUT / f"{name}.html").write_text(html)
         print(f"interactive/{name}.html  {len(html) / 1024:.0f} KiB")
+
+    title, body = render_post((ROOT / "blog" / "post.md").read_text())
+    html = assemble("essay.html", {"__TITLE__": title, "__BODY__": body}, data)
+    (OUT / "index.html").write_text(html)
+    print(f"interactive/index.html  {len(html) / 1024:.0f} KiB")
+
+
+# ---------------------------------------------------------------- blog/post.md -> HTML
+
+def _inline(text: str) -> str:
+    text = html_escape(text)
+    text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
+    text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', text)
+    text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
+    return re.sub(r"\*([^*]+)\*", r"<em>\1</em>", text)
+
+
+def render_post(source: str):
+    """The small subset of Markdown the post uses: headings, paragraphs, lists, pipe tables, and {{figure}} markers.
+
+    The first three paragraphs are the kicker (before the title), the standfirst and the byline.
+    """
+    blocks = [b.strip() for b in re.split(r"\n\s*\n", source.strip()) if b.strip()]
+    out, title, lead = [], "", ["standfirst", "byline"]
+    for block in blocks:
+        lines = block.split("\n")
+        if (m := re.fullmatch(r"\{\{(\w+)\}\}", block)):
+            out.append(f'<figure><div data-figure="{m.group(1)}"></div></figure>')
+        elif block.startswith("# "):
+            title = block[2:].strip()
+            out.append(f"<h1>{_inline(title)}</h1>")
+        elif block.startswith("## "):
+            out.append(f"<h2>{_inline(block[3:].strip())}</h2>")
+        elif all(line.startswith("|") for line in lines):
+            rows = [[c.strip() for c in line.strip("|").split("|")] for line in lines if not re.fullmatch(r"[|\-\s:]+", line)]
+            head = "".join(f"<th>{_inline(c)}</th>" for c in rows[0])
+            body = "".join("<tr>" + "".join(f"<td>{_inline(c)}</td>" for c in row) + "</tr>" for row in rows[1:])
+            out.append(f'<div class="wide"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>')
+        elif all(re.match(r"\d+\. ", line) for line in lines):
+            out.append("<ol>" + "".join(f"<li>{_inline(re.sub(r'^\d+\. ', '', line))}</li>" for line in lines) + "</ol>")
+        elif all(line.startswith("- ") for line in lines):
+            out.append("<ul>" + "".join(f"<li>{_inline(line[2:])}</li>" for line in lines) + "</ul>")
+        else:
+            cls = ' class="kicker"' if not title else f' class="{lead.pop(0)}"' if lead else ""
+            out.append(f"<p{cls}>{_inline(' '.join(lines))}</p>")
+    return title, "\n".join(out)
 
 
 if __name__ == "__main__":

@@ -5,167 +5,691 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>All 80 training runs of the tanh network</title>
 <style>
-  :root {
-    --host-bg: var(--background);
-    --bg: var(--host-bg, #ffffff);
-    --ink: var(--foreground, #1b1d21);
-    --muted-ink: color-mix(in srgb, var(--ink) 78%, var(--bg));
-    --base: max(13px, var(--font-size, 15px));
-    --t-head: calc(var(--base) * 1.5);
-    --t-small: max(13px, calc(var(--base) * 0.9));
-    --line: color-mix(in srgb, var(--ink) 16%, var(--bg));
-    --tint: color-mix(in srgb, var(--ink) 4%, var(--bg));
-    /* Fixed ends for the penalty-strength ramp, so it reads the same in every theme. */
-    --lo: #3b82f6;
-    --hi: #e08a00;
-    --bad: var(--destructive, #b3261e);
-    --bad-ink: color-mix(in srgb, var(--bad) 55%, var(--ink));
-    --sans: var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);
-    --corner: var(--radius, 8px);
-  }
-  *, *::before, *::after { box-sizing: border-box; }
-  *:focus:not(:focus-visible) { outline: none; }
-  html { background: var(--bg); color: var(--ink); font: 400 var(--base) / 1.45 var(--sans); }
-  body { margin: 0; padding: clamp(24px, 4vw, 48px); }
-  main { max-width: 900px; margin: 0 auto; }
-  h1 { font-size: var(--t-head); line-height: 1.2; margin: 0 0 6px; font-weight: 650; }
-  p { margin: 0; }
-  .lede { color: var(--muted-ink); max-width: 72ch; }
-  .bar { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0 4px; align-items: center; }
-  .group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .group > span { font-size: var(--t-small); color: var(--muted-ink); margin-right: 2px; }
-  button {
-    font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
-    border-radius: var(--corner); padding: 5px 11px; cursor: pointer; min-height: 32px;
-  }
-  button:hover { background: var(--tint); }
-  button:focus-visible, .pt:focus-visible { outline: 2px solid var(--lo); outline-offset: 2px; }
-  button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-  svg { width: 100%; height: auto; display: block; }
-  .gridline { stroke: var(--line); stroke-width: 1; }
-  .threshold { stroke: var(--bad); stroke-width: 1.5; stroke-dasharray: 5 4; }
-  .threshold-label { fill: var(--bad-ink); font-weight: 650; }
-  text { fill: var(--muted-ink); font-size: 13px; font-family: var(--sans); }
-  .axis-title { fill: var(--ink); font-weight: 650; }
-  .band { fill: color-mix(in srgb, var(--ink) 10%, var(--bg)); }
-  .pt { stroke: var(--bg); stroke-width: 1; cursor: pointer; }
-  .pt.sel { stroke: var(--ink); stroke-width: 2.5; }
-  .l0 { fill: color-mix(in srgb, var(--ink) 70%, var(--bg)); }
-  .l1 { fill: color-mix(in oklab, var(--lo) 100%, var(--hi)); }
-  .l2 { fill: color-mix(in oklab, var(--lo) 84%, var(--hi)); }
-  .l3 { fill: color-mix(in oklab, var(--lo) 67%, var(--hi)); }
-  .l4 { fill: color-mix(in oklab, var(--lo) 50%, var(--hi)); }
-  .l5 { fill: color-mix(in oklab, var(--lo) 33%, var(--hi)); }
-  .l6 { fill: color-mix(in oklab, var(--lo) 16%, var(--hi)); }
-  .l7 { fill: color-mix(in oklab, var(--lo) 0%, var(--hi)); }
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--t-small); margin-top: 6px; align-items: center; }
-  .legend svg { width: 14px; height: 14px; display: inline-block; vertical-align: -2px; margin-right: 4px; }
-  #detail { border: 1px solid var(--line); border-radius: var(--corner); padding: 10px 14px; margin-top: 12px; min-height: 4.6em; }
-  #detail b { font-weight: 650; }
-  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 4px 16px; margin: 6px 0 0; font-size: var(--t-small); }
-  dt { color: var(--muted-ink); }
-  dd { margin: 0; font-size: var(--base); font-variant-numeric: tabular-nums; }
-  .axis-caption { font-size: var(--t-small); font-weight: 650; margin-top: 8px; }
-  .axis-caption.centre { text-align: center; margin-top: 0; }
-  .threshold-text { color: var(--bad-ink); }
-  .note { font-size: var(--t-small); color: var(--muted-ink); margin-top: 12px; max-width: 80ch; }
+:root {
+  --host-bg: var(--background);
+  --bg: var(--host-bg, #ffffff);
+  --ink: var(--foreground, #1b1d21);
+  --muted-ink: color-mix(in srgb, var(--ink) 78%, var(--bg));
+  --base: max(13px, var(--font-size, 15px));
+  --t-head: calc(var(--base) * 1.5);
+  --t-sub: calc(var(--base) * 1.15);
+  --t-small: max(13px, calc(var(--base) * 0.9));
+  --line: color-mix(in srgb, var(--ink) 16%, var(--bg));
+  --tint: color-mix(in srgb, var(--ink) 4%, var(--bg));
+  /* Fixed, not the host's chart colours: the two vectors must stay clearly apart in every theme. */
+  --carried: #3b82f6;
+  --unchanged: #e08a00;
+  --carried-ink: color-mix(in srgb, var(--carried) 60%, var(--ink));
+  --unchanged-ink: color-mix(in srgb, var(--unchanged) 55%, var(--ink));
+  --bad: var(--destructive, #b3261e);
+  --bad-ink: color-mix(in srgb, var(--bad) 55%, var(--ink));
+  --sans: var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);
+  --corner: var(--radius, 8px);
+  --cube: 112px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+*:focus:not(:focus-visible) { outline: none; }
+html { background: var(--bg); color: var(--ink); font: 400 var(--base) / 1.45 var(--sans); }
+body { margin: 0; padding: clamp(24px, 4vw, 48px); }
+
+/* ---- every widget ---- */
+.ct { font: 400 var(--base) / 1.45 var(--sans); color: var(--ink); container-type: inline-size; text-align: left; }
+.ct p { margin: 0; }
+.ct .ct-title { font-size: var(--t-sub); line-height: 1.25; margin: 0 0 6px; font-weight: 650; font-family: var(--sans); }
+.ct h1.ct-title { font-size: var(--t-head); }
+.ct h4 { font-size: var(--base); margin: 0 0 6px; font-weight: 650; font-family: var(--sans); }
+.ct .lede { color: var(--muted-ink); max-width: 72ch; }
+.ct .note { font-size: var(--t-small); color: var(--muted-ink); margin-top: 12px; max-width: 80ch; }
+.ct [hidden] { display: none !important; }
+.ct button {
+  font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: var(--corner); padding: 6px 12px; cursor: pointer; min-height: 34px;
+}
+.ct button:hover { background: var(--tint); }
+.ct button:focus-visible, .ct .pt:focus-visible { outline: 2px solid var(--carried); outline-offset: 2px; }
+.ct button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.ct button:disabled { opacity: 0.5; cursor: default; }
+.ct .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+.ct .row > span { font-size: var(--t-small); color: var(--muted-ink); margin-right: 2px; }
+.ct .panel { border: 1px solid var(--line); border-radius: var(--corner); padding: 12px 14px; }
+.ct svg { width: 100%; height: auto; display: block; }
+.ct svg text { fill: var(--muted-ink); font-size: 13px; font-family: var(--sans); }
+.ct .gridline { stroke: var(--line); stroke-width: 1; }
+
+/* ---- steering ---- */
+.ct .tabs { margin: 14px 0 6px; }
+.ct .blurb { color: var(--muted-ink); min-height: 1.5em; }
+.ct .grid { display: grid; grid-template-columns: minmax(270px, 320px) minmax(0, 1fr); gap: 20px; margin-top: 14px; align-items: start; }
+@container (max-width: 700px) { .ct .grid { grid-template-columns: 1fr; } }
+.ct .stage { height: 300px; perspective: 900px; display: grid; place-items: center; background: var(--tint); border-radius: var(--corner); overflow: hidden; position: relative; }
+.ct .overlay { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.ct .scene { position: relative; width: 0; height: 0; transform-style: preserve-3d; transform: rotateX(-24deg) rotateY(-34deg); }
+.ct .cube { position: absolute; transform-style: preserve-3d; }
+@media (prefers-reduced-motion: no-preference) { .ct .cube { transition: transform 0.38s ease; } }
+.ct .face {
+  position: absolute; width: var(--cube); height: var(--cube); left: calc(var(--cube) / -2); top: calc(var(--cube) / -2);
+  background: color-mix(in srgb, var(--ink) 7%, transparent); border: 1.5px solid color-mix(in srgb, var(--ink) 50%, var(--bg));
+}
+.ct .face.marked { background: color-mix(in srgb, var(--ink) 80%, var(--bg)); }
+.ct .arrow-line { stroke: var(--carried); stroke-width: 9; stroke-linecap: round; fill: none; }
+.ct .arrow-head { fill: var(--carried); }
+.ct .axis { position: absolute; height: 1px; width: 300px; left: -150px; top: 0; background: color-mix(in srgb, var(--ink) 30%, var(--bg)); }
+.ct .dir {
+  position: absolute; width: 44px; margin-left: -22px; margin-top: -13px; text-align: center; white-space: nowrap; font-size: var(--t-small); line-height: 22px;
+  border-radius: 12px; border: 2px solid transparent; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums;
+}
+.ct .dir.answer { background: var(--ink); color: var(--bg); font-weight: 650; }
+.ct .dir.carried { box-shadow: 0 0 0 2.5px var(--carried); }
+.ct .dir.unchanged { border-color: var(--unchanged); border-style: dashed; }
+.ct .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--t-small); margin-top: 8px; align-items: center; }
+.ct .key { display: inline-block; width: 22px; height: 14px; border-radius: 8px; vertical-align: -2px; margin-right: 5px; border: 2px solid transparent; }
+.ct .key.answer { background: var(--ink); }
+.ct .key.carried { box-shadow: inset 0 0 0 2.5px var(--carried); }
+.ct .key.unchanged { border-color: var(--unchanged); border-style: dashed; }
+.ct .controls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 12px; }
+.ct .status { margin-top: 10px; font-size: var(--t-small); color: var(--muted-ink); min-height: 2.9em; }
+.ct .panels { display: grid; gap: 14px; }
+.ct .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@container (max-width: 480px) { .ct .pair { grid-template-columns: 1fr; } }
+.ct .panel.carried { border-top: 3px solid var(--carried); }
+.ct .panel.unchanged { border-top: 3px solid var(--unchanged); }
+.ct .bars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; height: 64px; position: relative; margin-top: 8px; }
+.ct .bars.diverging::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line); }
+.ct .col { position: relative; }
+.ct .bar { position: absolute; left: 12%; right: 12%; border-radius: 2px; background: color-mix(in srgb, var(--ink) 55%, var(--bg)); }
+.ct .panel.carried .bar { background: var(--carried); }
+.ct .panel.unchanged .bar { background: var(--unchanged); }
+.ct .bars.gone .bar { opacity: 0.25; }
+.ct .ticks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; font-size: var(--t-small); text-align: center; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.ct .ticks .hit { font-weight: 700; text-decoration: underline; }
+.ct .fact { margin-top: 8px; font-size: var(--t-small); }
+.ct .fact b { font-size: var(--base); }
+.ct .ok { color: var(--carried-ink); font-weight: 650; }
+.ct .miss { color: var(--bad-ink); font-weight: 650; }
+.ct .trace .c { stroke: var(--carried); fill: none; stroke-width: 2.5; }
+.ct .trace .u { stroke: var(--unchanged); fill: none; stroke-width: 2.5; stroke-dasharray: 6 4; }
+.ct .trace .cl { fill: var(--carried-ink); font-weight: 650; }
+.ct .trace .ul { fill: var(--unchanged-ink); font-weight: 650; }
+.ct table.routes { border-collapse: collapse; width: 100%; font-size: var(--t-small); margin-top: 6px; }
+.ct table.routes th, .ct table.routes td { text-align: left; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ct table.routes th { font-weight: 650; }
+
+/* ---- scatter plots ---- */
+.ct .axis-caption { font-size: var(--t-small); font-weight: 650; margin-top: 10px; }
+.ct .axis-caption.centre { text-align: center; margin-top: 0; }
+.ct .threshold { stroke: var(--bad); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.ct .threshold-text { color: var(--bad-ink); }
+.ct .band { fill: color-mix(in srgb, var(--ink) 10%, var(--bg)); }
+.ct .pt { stroke: var(--bg); stroke-width: 1; cursor: pointer; }
+.ct .pt.sel { stroke: var(--ink); stroke-width: 2.5; }
+.ct .l0 { fill: color-mix(in srgb, var(--ink) 70%, var(--bg)); }
+.ct .l1 { fill: color-mix(in oklab, var(--carried) 100%, var(--unchanged)); }
+.ct .l2 { fill: color-mix(in oklab, var(--carried) 84%, var(--unchanged)); }
+.ct .l3 { fill: color-mix(in oklab, var(--carried) 67%, var(--unchanged)); }
+.ct .l4 { fill: color-mix(in oklab, var(--carried) 50%, var(--unchanged)); }
+.ct .l5 { fill: color-mix(in oklab, var(--carried) 33%, var(--unchanged)); }
+.ct .l6 { fill: color-mix(in oklab, var(--carried) 16%, var(--unchanged)); }
+.ct .l7 { fill: color-mix(in oklab, var(--carried) 0%, var(--unchanged)); }
+.ct .legend svg { width: 14px; height: 14px; display: inline-block; vertical-align: -2px; margin-right: 4px; }
+.ct .detail { border: 1px solid var(--line); border-radius: var(--corner); padding: 10px 14px; margin-top: 12px; }
+.ct .detail dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 4px 16px; margin: 6px 0 0; font-size: var(--t-small); }
+.ct .detail dt { color: var(--muted-ink); }
+.ct .detail dd { margin: 0; font-size: var(--base); font-variant-numeric: tabular-nums; }
+.ct .fit { fill: var(--carried); }
+.ct .plateau { fill: var(--bg); stroke: color-mix(in srgb, var(--ink) 65%, var(--bg)); stroke-width: 1.5; }
+.ct .guide { stroke: color-mix(in srgb, var(--ink) 55%, var(--bg)); stroke-width: 1.5; stroke-dasharray: 2 4; fill: none; }
+.ct svg text.strong { fill: var(--ink); font-weight: 650; }
+
+main { max-width: 1080px; margin: 0 auto; }
 </style>
 </head>
 <body>
-<main>
-  <h1>No run of the tanh network reaches the threshold, and the ones that get close pay for it</h1>
-  <p class="lede">Each point is one trained network: 8 penalty strengths, 5 seeds, with the readout free to grow or capped. Left is closer to carrying vectors faithfully. Pick what to plot, then hover, tap or tab to a point to read that run.</p>
-  <div class="bar">
-    <div class="group" id="ysel" role="group" aria-label="Vertical axis"><span>Plot</span></div>
-    <div class="group" id="armsel" role="group" aria-label="Readout"><span>Readout</span></div>
-  </div>
-  <p class="axis-caption" id="ytitle"></p>
-  <svg id="plot" viewBox="0 0 720 380" role="img" aria-label="Scatter plot of the 80 runs"></svg>
-  <p class="axis-caption centre">Isometry defect δ (0 = vectors carried faithfully). <span class="threshold-text">Dashed line: the 0.05 threshold.</span></p>
-  <div class="legend" id="legend"></div>
-  <div id="detail" aria-live="polite"></div>
-  <p class="note" id="note"></p>
-</main>
+<main><div id="figure"></div></main>
+<script>
+// Runs the organisms in the browser: state update, Jacobian transport, Fisher-metric effects.
+// The numbers are checked against the Python implementation by scripts/check_interactive.mjs.
+const CT = (() => {
+  const N_OUT = 6;
+
+  function solve(a, b) {
+    // Gaussian elimination with partial pivoting; a is n x n (array of rows), b has length n.
+    const n = b.length;
+    const m = a.map((row, i) => [...row, b[i]]);
+    for (let c = 0; c < n; c++) {
+      let p = c;
+      for (let r = c + 1; r < n; r++) if (Math.abs(m[r][c]) > Math.abs(m[p][c])) p = r;
+      [m[c], m[p]] = [m[p], m[c]];
+      for (let r = c + 1; r < n; r++) {
+        const f = m[r][c] / m[c][c];
+        for (let k = c; k <= n; k++) m[r][k] -= f * m[c][k];
+      }
+    }
+    const x = new Array(n).fill(0);
+    for (let r = n - 1; r >= 0; r--) {
+      let s = m[r][n];
+      for (let k = r + 1; k < n; k++) s -= m[r][k] * x[k];
+      x[r] = s / m[r][r];
+    }
+    return x;
+  }
+
+  class Model {
+    constructor(spec) {
+      Object.assign(this, spec);
+      const { d, r } = spec;
+      // wb[k][j]: readout of basis vector j at output k.
+      this.wb = Array.from({ length: N_OUT }, (_, k) =>
+        Array.from({ length: r }, (_, j) => {
+          let s = 0;
+          for (let i = 0; i < d; i++) s += spec.out_w[k * d + i] * spec.basis[i * r + j];
+          return s;
+        }));
+    }
+    apply(tok, x) {
+      const { d, w } = this, off = tok * d * d, y = new Array(d);
+      for (let i = 0; i < d; i++) {
+        let s = 0;
+        for (let j = 0; j < d; j++) s += w[off + i * d + j] * x[j];
+        y[i] = s;
+      }
+      return y;
+    }
+    step(h, tok) {
+      const y = this.apply(tok, h);
+      if (!this.tanh) return y;
+      return y.map((v, i) => Math.tanh(v + this.b[tok * this.d + i]));
+    }
+    // Jacobian of the step, applied to u; hNext is the state after the step.
+    transport(hNext, tok, u) {
+      const y = this.apply(tok, u);
+      return this.tanh ? y.map((v, i) => (1 - hNext[i] * hNext[i]) * v) : y;
+    }
+    readout(x, bias) {
+      const { d, out_w, out_b } = this, z = new Array(N_OUT);
+      for (let k = 0; k < N_OUT; k++) {
+        let s = bias ? out_b[k] : 0;
+        for (let i = 0; i < d; i++) s += out_w[k * d + i] * x[i];
+        z[k] = s;
+      }
+      return z;
+    }
+    probs(h) {
+      const z = this.readout(h, true), m = Math.max(...z);
+      const e = z.map((v) => Math.exp(v - m)), s = e.reduce((a, b) => a + b, 0);
+      return e.map((v) => v / s);
+    }
+    // Effect of adding a small vector u at state h: its squared Fisher norm (twice the KL per unit scale squared)
+    // and the first-order change in each output probability.
+    effect(h, u) {
+      const p = this.probs(h), z = this.readout(u, false);
+      const mean = p.reduce((a, pk, k) => a + pk * z[k], 0);
+      const strength = p.reduce((a, pk, k) => a + pk * z[k] * z[k], 0) - mean * mean;
+      return { strength, dp: p.map((pk, k) => pk * (z[k] - mean)) };
+    }
+    // Natural gradient toward output `target`, restricted to the test subspace D, at unit Fisher norm.
+    fit(h, target) {
+      const { d, r, wb, basis } = this, p = this.probs(h);
+      const pw = Array.from({ length: r }, (_, j) => p.reduce((a, pk, k) => a + pk * wb[k][j], 0));
+      const a = Array.from({ length: r }, (_, i) => Array.from({ length: r }, (_, j) =>
+        p.reduce((s, pk, k) => s + pk * wb[k][i] * wb[k][j], 0) - pw[i] * pw[j]));
+      const g = Array.from({ length: r }, (_, j) => wb[target][j] - pw[j]);
+      const c = solve(a, g);
+      let norm2 = 0;
+      for (let i = 0; i < r; i++) for (let j = 0; j < r; j++) norm2 += c[i] * a[i][j] * c[j];
+      const scale = 1 / Math.sqrt(norm2), v = new Array(d).fill(0);
+      for (let i = 0; i < d; i++) for (let j = 0; j < r; j++) v[i] += basis[i * r + j] * c[j] * scale;
+      return v;
+    }
+  }
+
+  const matMul = (a, b) => a.map((row) => b[0].map((_, j) => row.reduce((s, v, k) => s + v * b[k][j], 0)));
+  const matVec = (a, x) => a.map((row) => row.reduce((s, v, k) => s + v * x[k], 0));
+  const transpose = (a) => a[0].map((_, j) => a.map((row) => row[j]));
+  const IDENTITY = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const cosine = (a, b) => {
+    const dot = a.reduce((s, v, i) => s + v * b[i], 0);
+    const na = Math.hypot(...a), nb = Math.hypot(...b);
+    return na > 0 && nb > 0 ? dot / (na * nb) : 0;
+  };
+
+  // One walk: the network state, the cube's true orientation, and a steering vector in two versions.
+  class Walk {
+    constructor(task, model) {
+      this.task = task;
+      this.model = model;
+      this.reset();
+    }
+    dirIndex(vec) {
+      return this.task.normals.findIndex((n) => n[0] === vec[0] && n[1] === vec[1] && n[2] === vec[2]);
+    }
+    reset() {
+      this.h = this.model.h0.slice();
+      this.rot = IDENTITY;
+      this.steps = 0;
+      this.history = [];
+      this.refit();
+    }
+    get answer() { return this.dirIndex(matVec(this.rot, [0, 0, 1])); }
+    get arrow() { return this.dirIndex(matVec(this.rot, [1, 0, 0])); }
+    // Fit a fresh vector at the current state, aimed where the painted arrow points now.
+    refit() {
+      this.target = this.arrow;
+      this.fitRot = this.rot;
+      this.v = this.model.fit(this.h, this.target);
+      this.u = this.v.slice();
+      this.dp0 = this.model.effect(this.h, this.v).dp;
+      this.sinceFit = 0;
+      this.history = [this.measure()];
+    }
+    press(tok) {
+      this.h = this.model.step(this.h, tok);
+      this.u = this.model.transport(this.h, tok, this.u);
+      this.rot = matMul(this.task.generators[tok], this.rot);
+      this.steps += 1;
+      this.sinceFit += 1;
+      this.history.push(this.measure());
+    }
+    measure() {
+      const rel = matMul(this.rot, transpose(this.fitRot));
+      // The original effect, carried by the cube's rotation since the vector was fitted.
+      const expected = new Array(N_OUT).fill(0);
+      this.task.normals.forEach((n, y) => { expected[this.dirIndex(matVec(rel, n))] = this.dp0[y]; });
+      const p = this.model.probs(this.h);
+      const carried = this.model.effect(this.h, this.u), unchanged = this.model.effect(this.h, this.v);
+      const argmax = (a) => a.indexOf(Math.max(...a));
+      return {
+        p, answer: this.answer, says: argmax(p), shouldPush: this.dirIndex(matVec(rel, this.task.normals[this.target])),
+        carried: { ...carried, pushes: argmax(carried.dp), match: cosine(carried.dp, expected) },
+        unchanged: { ...unchanged, pushes: argmax(unchanged.dp), match: cosine(unchanged.dp, expected) },
+      };
+    }
+  }
+
+  return { Model, Walk, solve, IDENTITY, matMul, matVec, transpose };
+})();
+if (typeof module !== "undefined") module.exports = CT;
+
+// The interactive figures. Each mount function builds one figure inside the element it is given, so several
+// can share a page. They compute from the exported weights with CT.Model and CT.Walk (core.js).
+(() => {
+  const NAMES = ["+x", "−x", "+y", "−y", "+z", "−z"];
+  const TURNS = ["x +90°", "x −90°", "y +90°", "y −90°", "z +90°", "z −90°"];
+  const ROUTES = [
+    { name: "Turn about x, then turn back", tokens: [0, 1] },
+    { name: "One quarter turn about z", tokens: [4] },
+    { name: "Two quarter turns about z", tokens: [4, 4] },
+  ];
+  // The page opens a few turns into a walk, so the difference between the two vectors is visible before any click.
+  const OPENING = [4, 0, 3, 4];
+  const CSS_OF_LAB = [[1, 0, 0], [0, 0, -1], [0, 1, 0]]; // css x = lab x, css y = -lab z (screen down), css z = lab y
+
+  function scaffold(root, heading, title, lede, body) {
+    root.classList.add("ct");
+    root.innerHTML = `<${heading} class="ct-title"></${heading}><p class="lede"></p>${body}`;
+    root.querySelector(".ct-title").textContent = title;
+    root.querySelector(".lede").textContent = lede;
+    return (name) => root.querySelector(`[data-el="${name}"]`);
+  }
+
+  function percent(x) {
+    if (x >= 0.995 && x < 1.005) return "100%";
+    if (x >= 0.1) return Math.round(x * 100) + "%";
+    if (x >= 0.001) return (x * 100).toFixed(1) + "%";
+    if (x >= 1e-6) return (x * 100).toPrecision(1).replace(/\.?0+$/, "") + "%";
+    return "under 0.0001%";
+  }
+
+  // ------------------------------------------------------------------ steering: carried against unchanged
+  CT.mountSteering = function (root, DATA, opts = {}) {
+    const loops = opts.mode === "loops";
+    const q = scaffold(root, opts.heading || "h1",
+      loops ? "Three ways home, three different vectors" : "Carry a steering vector, or keep it fixed",
+      loops
+        ? "Each route turns the cube and brings the marked face back to where it started. The network ends in the same state every time, but the carried vector does not come back the same. Press a route to watch it."
+        : "Turn the cube. A steering vector was fitted at the start, aimed at +x. One copy is pushed through the network's own Jacobians as it reads each turn; the other is left alone. The bars show what each copy does to the network's output.",
+      `<div class="row tabs" data-el="tabs" role="group" aria-label="Network"></div>
+       <p class="blurb" data-el="blurb"></p>
+       <div class="grid">
+         <section>
+           <div class="stage" aria-hidden="true"><div class="scene" data-el="scene"></div><div class="overlay" data-el="overlay"></div></div>
+           <div class="legend">
+             <span><span class="key answer"></span>marked face points here</span>
+             <span><span class="key carried"></span>painted arrow points here</span>
+             <span><span class="key unchanged"></span>vector was aimed here</span>
+           </div>
+           <div class="row" data-el="routes" hidden></div>
+           <div class="controls" data-el="turns" role="group" aria-label="Turn the cube"></div>
+           <div class="row" data-el="actions"></div>
+           <p class="status" data-el="status" aria-live="polite"></p>
+         </section>
+         <section class="panels">
+           <div class="panel" data-el="looptable" hidden></div>
+           <div class="pair">
+             <div class="panel carried"><h4>Vector carried by the network</h4>
+               <div class="bars diverging" data-el="c-bars"></div><div class="ticks" data-el="c-ticks"></div><p class="fact" data-el="c-fact"></p></div>
+             <div class="panel unchanged"><h4>Same vector, unchanged</h4>
+               <div class="bars diverging" data-el="u-bars"></div><div class="ticks" data-el="u-ticks"></div><p class="fact" data-el="u-fact"></p></div>
+           </div>
+           <div class="panel" data-el="tracepanel"><h4>Strength of each vector's effect since it was fitted</h4>
+             <svg class="trace" data-el="trace" role="img" aria-label="Strength of the carried and unchanged vectors against tokens since fitting"></svg></div>
+           <div class="panel"><h4>What the network says</h4>
+             <div class="bars" data-el="p-bars"></div><div class="ticks" data-el="p-ticks"></div><p class="fact" data-el="p-fact"></p></div>
+         </section>
+       </div>
+       <p class="note">These are the trained networks from the repository, running in your browser. The cube shows the task; the bars are computed from the network's state. Strength is the vector's squared length in the output Fisher metric, which is twice the KL divergence it causes per unit of scale squared. Bars for the two vectors show the first-order change in each output probability, scaled to the largest.</p>`);
+
+    const models = DATA.models.map((m) => new CT.Model(m));
+    let current = Math.max(0, models.findIndex((m) => m.key === "orthogonal"));
+    let walk, busy = false;
+    const loopResults = [null, null, null];
+
+    // cube
+    const size = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--cube")) || 112;
+    ["", "rotateY(90deg)", "rotateZ(90deg)"].forEach((t) => {
+      const a = document.createElement("div");
+      a.className = "axis";
+      a.style.transform = t;
+      q("scene").appendChild(a);
+    });
+    const cube = document.createElement("div");
+    cube.className = "cube";
+    ["translateZ(H)", "rotateY(180deg) translateZ(H)", "rotateY(90deg) translateZ(H)", "rotateY(-90deg) translateZ(H)",
+      "rotateX(90deg) translateZ(H)", "rotateX(-90deg) translateZ(H)"].forEach((t, i) => {
+      const f = document.createElement("div");
+      f.className = "face" + (i === 4 ? " marked" : "");
+      f.style.transform = t.replace("H", size / 2 + "px");
+      if (i === 4) f.innerHTML = '<svg viewBox="0 0 100 100"><path class="arrow-line" d="M26 50 H66"/><path class="arrow-head" d="M62 32 L88 50 L62 68 Z"/></svg>';
+      cube.appendChild(f);
+    });
+    q("scene").appendChild(cube);
+    // Labels sit in a flat layer above the cube, at the projected position of each lab direction, so none is hidden.
+    const dirLabels = DATA.task.normals.map((n, i) => {
+      const el = document.createElement("div");
+      el.className = "dir";
+      el.textContent = NAMES[i];
+      const [x, y, z] = CT.matVec(CSS_OF_LAB, n).map((v) => v * 128);
+      const yaw = (-34 * Math.PI) / 180, pitch = (-24 * Math.PI) / 180;
+      const x1 = x * Math.cos(yaw) + z * Math.sin(yaw), z1 = -x * Math.sin(yaw) + z * Math.cos(yaw);
+      el.style.left = x1.toFixed(1) + "px";
+      el.style.top = (y * Math.cos(pitch) - z1 * Math.sin(pitch)).toFixed(1) + "px";
+      q("overlay").appendChild(el);
+      return el;
+    });
+    function showCube() {
+      const m = CT.matMul(CT.matMul(CSS_OF_LAB, walk.rot), CT.transpose(CSS_OF_LAB));
+      cube.style.transform = `matrix3d(${m[0][0]},${m[1][0]},${m[2][0]},0,${m[0][1]},${m[1][1]},${m[2][1]},0,${m[0][2]},${m[1][2]},${m[2][2]},0,0,0,0,1)`;
+      dirLabels.forEach((el, i) => {
+        el.classList.toggle("answer", i === walk.answer);
+        el.classList.toggle("carried", i === walk.arrow);
+        el.classList.toggle("unchanged", i === walk.target);
+      });
+    }
+
+    // controls
+    function button(parent, label, fn) {
+      const b = document.createElement("button");
+      b.textContent = label;
+      b.addEventListener("click", () => { if (!busy) fn(); });
+      q(parent).appendChild(b);
+      return b;
+    }
+    models.forEach((m, i) => button("tabs", m.label, () => { current = i; restart(true); }));
+    TURNS.forEach((label, tok) => button("turns", label, () => { walk.press(tok); render(); }));
+    function play(tokens, done) {
+      busy = true;
+      root.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+      let i = 0;
+      const tick = () => {
+        if (i < tokens.length) {
+          walk.press(tokens[i++]);
+          render();
+          setTimeout(tick, 520);
+        } else {
+          busy = false;
+          root.querySelectorAll("button").forEach((b) => { b.disabled = false; });
+          if (done) done();
+        }
+      };
+      setTimeout(tick, 150);
+    }
+    if (loops) {
+      q("routes").hidden = false;
+      q("looptable").hidden = false;
+      q("turns").hidden = true; // the three routes are the whole experiment here
+      q("tracepanel").hidden = true;
+      ROUTES.forEach((route) => button("routes", route.name, () => { walk.reset(); render(); play(route.tokens); }));
+    } else {
+      button("actions", "10 random turns", () => play(Array.from({ length: 10 }, () => Math.floor(Math.random() * 6))));
+      button("actions", "Fit a new vector here", () => { walk.refit(); render(); });
+    }
+    button("actions", "Start again", () => restart(false));
+
+    function restart(opening) {
+      walk = new CT.Walk(DATA.task, models[current]);
+      if (loops) {
+        // Run the three routes once, silently, so the table shows the result before any click.
+        ROUTES.forEach((route, i) => {
+          const w = new CT.Walk(DATA.task, models[current]);
+          route.tokens.forEach((t) => w.press(t));
+          loopResults[i] = w.history[w.history.length - 1];
+        });
+        renderLoops();
+      } else if (opening) {
+        OPENING.forEach((t) => walk.press(t));
+      }
+      render();
+    }
+
+    // readouts
+    function bars(id, values, diverging, gone) {
+      const el = q(id + "-bars");
+      el.classList.toggle("gone", !!gone);
+      const scale = Math.max(...values.map(Math.abs), 1e-300);
+      el.innerHTML = values.map((v) => {
+        const h = diverging ? (Math.abs(v) / scale) * 48 : v * 100;
+        const pos = diverging ? (v >= 0 ? `bottom:50%;height:${h}%` : `top:50%;height:${h}%`) : `bottom:0;height:${h}%`;
+        return `<div class="col"><div class="bar" style="${pos}"></div></div>`;
+      }).join("");
+    }
+    function ticks(id, hit) {
+      q(id + "-ticks").innerHTML = NAMES.map((n, i) => `<span class="${i === hit ? "hit" : ""}">${n}</span>`).join("");
+    }
+    function vectorFact(id, m, shouldPush) {
+      const gone = m.strength < 1e-6;
+      bars(id, m.dp, true, gone);
+      ticks(id, gone ? -1 : m.pushes);
+      const verdict = gone ? `<span class="miss">Its effect has all but vanished.</span>`
+        : m.pushes === shouldPush ? `<span class="ok">Pushes toward ${NAMES[m.pushes]}, where the painted arrow points.</span>`
+          : `<span class="miss">Pushes toward ${NAMES[m.pushes]}. The painted arrow points to ${NAMES[shouldPush]}.</span>`;
+      q(id + "-fact").innerHTML = `${verdict}<br>Strength <b>${percent(m.strength)}</b> of when it was fitted. Agreement with the original effect, turned with the cube: <b>${m.match.toFixed(2)}</b>.`;
+    }
+    function trace() {
+      if (loops) return;
+      // Drawn at the element's own pixel width, so the labels stay at their set size on a narrow screen.
+      const width = Math.max(300, q("trace").clientWidth || 640);
+      q("trace").setAttribute("viewBox", `0 0 ${width} 176`);
+      const hist = walk.history, n = Math.max(20, hist.length - 1), x1 = width - 84;
+      const X = (t) => 64 + (t / n) * (x1 - 64);
+      const Y = (s) => 12 + ((2 - Math.max(-8, Math.min(2, Math.log10(Math.max(s, 1e-300))))) / 10) * 130;
+      const labels = [[2, "100×"], [0, "100%"], [-2, "1%"], [-4, "0.01%"], [-6, "0.0001%"], [-8, "lower"]];
+      let svg = labels.map(([e, text]) => `<line class="gridline" x1="64" x2="${x1}" y1="${Y(10 ** e)}" y2="${Y(10 ** e)}"/><text x="58" y="${Y(10 ** e) + 4}" text-anchor="end">${text}</text>`).join("");
+      const path = (key) => hist.map((m, t) => `${t ? "L" : "M"}${X(t).toFixed(1)} ${Y(m[key].strength).toFixed(1)}`).join(" ");
+      svg += `<path class="u" d="${path("unchanged")}"/><path class="c" d="${path("carried")}"/>`;
+      const last = hist[hist.length - 1], t = hist.length - 1;
+      let yc = Y(last.carried.strength), yu = Y(last.unchanged.strength);
+      if (Math.abs(yc - yu) < 15) { const mid = (yc + yu) / 2, up = yc <= yu; yc = mid + (up ? -8 : 8); yu = mid + (up ? 8 : -8); }
+      svg += `<text class="cl" x="${X(t) + 6}" y="${yc + 4}">carried</text><text class="ul" x="${X(t) + 6}" y="${yu + 4}">unchanged</text>`;
+      svg += `<text x="64" y="170">0</text><text x="${X(n)}" y="170" text-anchor="end">${n} tokens since fitting</text>`;
+      q("trace").innerHTML = svg;
+    }
+    function renderLoops() {
+      const rows = ROUTES.map((route, i) => {
+        const r = loopResults[i];
+        return `<tr><td>${route.name}</td><td><b>${r.carried.strength < 1e-6 ? "nothing: the effect has vanished" : NAMES[r.carried.pushes]}</b></td><td>${percent(r.carried.strength)}</td><td>${NAMES[r.says]}</td></tr>`;
+      }).join("");
+      q("looptable").innerHTML = `<h4>The carried vector, back at the start</h4><table class="routes"><thead><tr><th>Route</th><th>Now pushes toward</th><th>Strength</th><th>Network says</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+    function render() {
+      const m = models[current], now = walk.history[walk.history.length - 1];
+      q("tabs").querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", i === current));
+      const defect = m.defect < 1e-9 ? "0, to rounding error" : m.defect < 0.001 ? m.defect.toFixed(5) : m.defect.toFixed(m.defect < 0.1 ? 3 : 2);
+      q("blurb").textContent = `${m.blurb} Isometry defect δ = ${defect}.`;
+      showCube();
+      bars("p", now.p, false);
+      ticks("p", now.says);
+      q("p-fact").innerHTML = now.says === now.answer ? `It says <b>${NAMES[now.says]}</b>, which is where the marked face points.`
+        : `<span class="miss">It says ${NAMES[now.says]}, but the marked face points ${NAMES[now.answer]}.</span>`;
+      vectorFact("c", now.carried, now.shouldPush);
+      vectorFact("u", now.unchanged, now.shouldPush);
+      trace();
+      const home = now.answer === DATA.task.start && walk.sinceFit > 0;
+      q("status").textContent = `${walk.sinceFit} token${walk.sinceFit === 1 ? "" : "s"} since the vector was fitted.` +
+        (home ? ` The marked face is back at ${NAMES[DATA.task.start]}.` : "") +
+        (walk.steps > 24 ? " The networks were trained on sequences of 24 tokens; this walk is now longer than that." : "");
+    }
+    restart(true);
+    window.addEventListener("resize", trace);
+  };
+
+  // ------------------------------------------------------------------ the 80 runs of the tanh sweep
+  CT.mountRuns = function (root, DATA, opts = {}) {
+    const LAMS = [0, 0.01, 0.03, 0.1, 0.3, 1, 3, 10];
+    const AXES = {
+      sigma50: { label: "Noise tolerance", title: "Noise per step that halves accuracy at 200 tokens", max: 0.18, ticks: [0, 0.05, 0.1, 0.15] },
+      accuracy_at_200_steps: { label: "Accuracy at 200 tokens", title: "Accuracy at 200 tokens, trained on 24", max: 1.05, ticks: [0, 0.25, 0.5, 0.75, 1] },
+      tanh_slope_mean: { label: "How linear", title: "Mean slope of tanh at visited states (1 = linear)", max: 1.05, ticks: [0, 0.25, 0.5, 0.75, 1] },
+      readout_norm: { label: "Readout size", title: "Norm of the readout weights", max: 10.5, ticks: [0, 2.5, 5, 7.5, 10] },
+    };
+    const q = scaffold(root, opts.heading || "h1",
+      "No run of the tanh network reaches the threshold, and the ones that get close pay for it",
+      "Each point is one trained network: 8 penalty strengths, 5 seeds, with the readout free to grow or capped. Left is closer to carrying vectors faithfully. Pick what to plot, then hover, tap or tab to a point to read that run.",
+      `<div class="row" data-el="ysel" role="group" aria-label="Vertical axis"><span>Plot</span></div>
+       <div class="row" data-el="armsel" role="group" aria-label="Readout"><span>Readout</span></div>
+       <p class="axis-caption" data-el="ytitle"></p>
+       <svg data-el="plot" role="img" aria-label="Scatter plot of the 80 runs"></svg>
+       <p class="axis-caption centre">Isometry defect δ (0 = vectors carried faithfully). <span class="threshold-text">Dashed line: the 0.05 threshold.</span></p>
+       <div class="legend" data-el="legend"></div>
+       <div class="detail" data-el="detail" aria-live="polite"></div>
+       <p class="note">The grey band on the noise-tolerance plot is the range for the five rotation-constrained networks, whose defect is under 0.04. Noise tolerance is the noise added to the state at every step, as a fraction of the distance between neighbouring states, at which accuracy at 200 tokens falls to 50%. It is 0 for runs already under 50% with no noise. Loop error is how far the network's transport round loops of up to 8 tokens is from preserving lengths (0 = preserved).</p>`);
+    let ykey = "sigma50", arm = "both";
+    let selected = DATA.runs.reduce((best, r, i) => (r.delta < DATA.runs[best].delta ? i : best), 0);
+    const X0 = 52, Y0 = 20, XMIN = Math.log10(0.04), XMAX = Math.log10(1.1);
+    function choices(parent, items, set) {
+      items.forEach(([key, label]) => {
+        const b = document.createElement("button");
+        b.textContent = label;
+        b.dataset.key = key;
+        b.addEventListener("click", () => { set(key); draw(); });
+        q(parent).appendChild(b);
+      });
+    }
+    choices("ysel", Object.entries(AXES).map(([k, v]) => [k, v.label]), (k) => { ykey = k; });
+    choices("armsel", [["both", "Both"], ["free", "Free"], ["capped", "Capped"]], (k) => { arm = k; });
+    function draw() {
+      q("ysel").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.key === ykey));
+      q("armsel").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.key === arm));
+      const axis = AXES[ykey];
+      // Drawn at its own pixel width, so labels keep their set size on a narrow screen.
+      const width = Math.max(300, q("plot").clientWidth || 720), height = Math.round(Math.min(380, Math.max(280, width * 0.55)));
+      q("plot").setAttribute("viewBox", `0 0 ${width} ${height}`);
+      const X1 = width - 14, Y1 = height - 30;
+      const px = (d) => X0 + ((Math.log10(d) - XMIN) / (XMAX - XMIN)) * (X1 - X0);
+      const py = (v) => Y1 - (v / axis.max) * (Y1 - Y0);
+      q("ytitle").textContent = axis.title;
+      let svg = "";
+      if (ykey === "sigma50") {
+        const [lo, hi] = DATA.orthogonal.sigma50;
+        svg += `<rect class="band" x="${X0}" width="${X1 - X0}" y="${py(hi)}" height="${py(lo) - py(hi)}"/><text x="${X1 - 6}" y="${py(hi) - 5}" text-anchor="end">rotation-constrained networks</text>`;
+      }
+      axis.ticks.forEach((t) => { svg += `<line class="gridline" x1="${X0}" x2="${X1}" y1="${py(t)}" y2="${py(t)}"/><text x="${X0 - 8}" y="${py(t) + 4}" text-anchor="end">${ykey === "accuracy_at_200_steps" ? Math.round(t * 100) + "%" : t}</text>`; });
+      [0.05, 0.1, 0.2, 0.5, 1].forEach((t) => { svg += `<text x="${px(t)}" y="${Y1 + 20}" text-anchor="middle">${t}</text>`; });
+      svg += `<line class="threshold" x1="${px(0.05)}" x2="${px(0.05)}" y1="${Y0}" y2="${Y1}"/>`;
+      DATA.runs.forEach((r, i) => {
+        if (arm !== "both" && r.arm !== arm) return;
+        const x = px(r.delta).toFixed(1), y = py(r[ykey]).toFixed(1), s = 6;
+        const attrs = `class="pt l${LAMS.indexOf(r.lam)}${i === selected ? " sel" : ""}" data-i="${i}" tabindex="0" role="button" aria-label="${r.arm} readout, penalty ${r.lam}, seed ${r.seed}"`;
+        svg += r.arm === "free" ? `<circle ${attrs} cx="${x}" cy="${y}" r="${s}"/>` : `<rect ${attrs} x="${x - s + 0.5}" y="${y - s + 0.5}" width="${2 * s - 1}" height="${2 * s - 1}"/>`;
+      });
+      q("plot").innerHTML = svg;
+      const r = DATA.runs[selected];
+      q("detail").innerHTML = `<b>${r.arm === "free" ? "Free" : "Capped"} readout, penalty strength ${r.lam}, seed ${r.seed}</b>
+        <dl><div><dt>Isometry defect δ</dt><dd>${r.delta.toFixed(3)}</dd></div>
+        <div><dt>Accuracy at 24 tokens</dt><dd>${(r.accuracy * 100).toFixed(1)}%</dd></div>
+        <div><dt>Accuracy at 200 tokens</dt><dd>${(r.accuracy_at_200_steps * 100).toFixed(1)}%</dd></div>
+        <div><dt>Noise tolerance</dt><dd>${r.sigma50.toFixed(3)}</dd></div>
+        <div><dt>Mean slope of tanh</dt><dd>${r.tanh_slope_mean.toFixed(2)}</dd></div>
+        <div><dt>Readout size</dt><dd>${r.readout_norm.toFixed(2)}</dd></div>
+        <div><dt>Loop error</dt><dd>${r.fisher_orthogonality.toFixed(2)}</dd></div></dl>`;
+    }
+    function pick(e) {
+      const i = e.target && e.target.dataset ? e.target.dataset.i : undefined;
+      if (i === undefined || Number(i) === selected) return;
+      selected = Number(i);
+      const focused = document.activeElement && root.contains(document.activeElement) ? document.activeElement.dataset.i : undefined;
+      draw();
+      if (focused !== undefined) { const el = q("plot").querySelector(`.pt[data-i="${focused}"]`); if (el) el.focus(); }
+    }
+    ["pointerover", "click", "focusin"].forEach((type) => q("plot").addEventListener(type, pick));
+    q("legend").innerHTML = `<span>Penalty strength:</span>` + LAMS.map((l, i) => `<span><svg viewBox="0 0 14 14"><circle class="l${i}" cx="7" cy="7" r="6"/></svg>${l}</span>`).join("") +
+      `<span><svg viewBox="0 0 14 14"><circle class="l0" cx="7" cy="7" r="6"/></svg>circle: free readout</span><span><svg viewBox="0 0 14 14"><rect class="l0" x="1.5" y="1.5" width="11" height="11"/></svg>square: capped readout</span>`;
+    window.addEventListener("resize", draw);
+    draw();
+  };
+
+  // ------------------------------------------------------------------ defect against how exact the fit is
+  CT.mountPlateau = function (root, DATA, opts = {}) {
+    const q = scaffold(root, opts.heading || "h1",
+      "The rotation-constrained network carries vectors as faithfully as it fits the task",
+      "Each point is one moment during training, for five seeds. The further left, the closer the network's output is to the best possible. Hover or tap a point to read it.",
+      `<p class="axis-caption">Isometry defect δ</p>
+       <svg data-el="plot" role="img" aria-label="Isometry defect against excess training loss, log-log"></svg>
+       <p class="axis-caption centre">Excess loss over the best possible (nats)</p>
+       <div class="legend">
+         <span><svg viewBox="0 0 14 14"><circle class="fit" cx="7" cy="7" r="5"/></svg>five-dimensional solution</span>
+         <span><svg viewBox="0 0 14 14"><circle class="plateau" cx="7" cy="7" r="5"/></svg>three-dimensional solution (the plateau)</span>
+       </div>
+       <div class="detail" data-el="detail" aria-live="polite"></div>`);
+    const pts = DATA.plateau.points;
+    let selected = pts.reduce((best, p, i) => (p.delta < pts[best].delta ? i : best), 0);
+    const exp = (v) => "10" + String(v).replace("-", "⁻").replace(/\d/g, (d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]);
+    function draw() {
+      const width = Math.max(300, q("plot").clientWidth || 720), height = Math.round(Math.min(360, Math.max(260, width * 0.5)));
+      q("plot").setAttribute("viewBox", `0 0 ${width} ${height}`);
+      const X0 = 52, X1 = width - 14, Y0 = 14, Y1 = height - 30, XA = -15.5, XB = 0.5, YA = -8, YB = 0.6;
+      const px = (e) => X0 + ((Math.log10(e) - XA) / (XB - XA)) * (X1 - X0);
+      const py = (d) => Y1 - ((Math.log10(d) - YA) / (YB - YA)) * (Y1 - Y0);
+      let svg = "";
+      [-8, -6, -4, -2, 0].forEach((t) => { svg += `<line class="gridline" x1="${X0}" x2="${X1}" y1="${py(10 ** t)}" y2="${py(10 ** t)}"/><text x="${X0 - 8}" y="${py(10 ** t) + 4}" text-anchor="end">${t === 0 ? "1" : exp(t)}</text>`; });
+      (width < 480 ? [-15, -10, -5, 0] : [-15, -12, -9, -6, -3, 0]).forEach((t) => { svg += `<text x="${px(10 ** t)}" y="${Y1 + 20}" text-anchor="middle">${t === 0 ? "1" : exp(t)}</text>`; });
+      const c = DATA.plateau.ratio;
+      svg += `<path class="guide" d="M${px(1e-15)} ${py(c * Math.sqrt(1e-15))} L${px(1e-3)} ${py(c * Math.sqrt(1e-3))}"/>`;
+      svg += `<text class="strong" x="${px(1e-10)}" y="${py(c * Math.sqrt(1e-10)) + 26}">δ = ${c.toFixed(1)} × √(excess loss)</text>`;
+      pts.forEach((p, i) => {
+        svg += `<circle class="pt ${p.r === 5 ? "fit" : "plateau"}${i === selected ? " sel" : ""}" data-i="${i}" cx="${px(p.excess).toFixed(1)}" cy="${py(p.delta).toFixed(1)}" r="${i === selected ? 6 : 4}"/>`;
+      });
+      q("plot").innerHTML = svg;
+      const p = pts[selected];
+      q("detail").innerHTML = `<b>Seed ${p.seed}, training step ${p.step.toLocaleString("en-GB")}</b>
+        <dl><div><dt>Isometry defect δ</dt><dd>${p.delta < 0.001 ? p.delta.toExponential(1) : p.delta.toFixed(3)}</dd></div>
+        <div><dt>Excess loss</dt><dd>${p.excess.toExponential(1)}</dd></div>
+        <div><dt>Dimensions used</dt><dd>${p.r}</dd></div></dl>`;
+    }
+    function pick(e) {
+      const i = e.target && e.target.dataset ? e.target.dataset.i : undefined;
+      if (i === undefined || Number(i) === selected) return;
+      selected = Number(i);
+      draw();
+    }
+    ["pointerover", "click"].forEach((type) => q("plot").addEventListener(type, pick));
+    window.addEventListener("resize", draw);
+    draw();
+  };
+})();
+
+</script>
 <script>
 const DATA = {"runs":[{"arm":"free","lam":0.0,"seed":0,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.8076699109420893,"sigma50":0.15414615281804217,"sigma50_status":"crossed","tanh_slope_mean":0.2669409136573296,"readout_norm":2.082533743781945,"fisher_orthogonality":0.9999789449586408},{"arm":"capped","lam":0.0,"seed":0,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.8095961823554944,"sigma50":0.15701142279883348,"sigma50_status":"crossed","tanh_slope_mean":0.26611281311000906,"readout_norm":2.0804940570355064,"fisher_orthogonality":0.9999788694342212},{"arm":"free","lam":0.01,"seed":0,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.11676978953640978,"sigma50":0.07400598779761189,"sigma50_status":"crossed","tanh_slope_mean":0.9079580112155604,"readout_norm":5.862863643314659,"fisher_orthogonality":0.5429932110142888},{"arm":"capped","lam":0.01,"seed":0,"accuracy":1.0,"accuracy_at_200_steps":0.97796875,"delta":0.3665144981270978,"sigma50":0.014148359537180298,"sigma50_status":"crossed","tanh_slope_mean":0.5261809443296808,"readout_norm":2.185621936880294,"fisher_orthogonality":0.8499200898300542},{"arm":"free","lam":0.03,"seed":0,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.10228897607275589,"sigma50":0.06358655024702202,"sigma50_status":"crossed","tanh_slope_mean":0.9207426348733346,"readout_norm":6.552588538384851,"fisher_orthogonality":0.5486467835538118},{"arm":"capped","lam":0.03,"seed":0,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.41142139891918694,"sigma50":0.04632093722859227,"sigma50_status":"crossed","tanh_slope_mean":0.4642231329337562,"readout_norm":2.121401153725665,"fisher_orthogonality":0.9453777271642763},{"arm":"free","lam":0.1,"seed":0,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.09670287971928339,"sigma50":0.07453721379782138,"sigma50_status":"crossed","tanh_slope_mean":0.9221334751870804,"readout_norm":6.710748199983141,"fisher_orthogonality":0.5412524039313832},{"arm":"capped","lam":0.1,"seed":0,"accuracy":1.0,"accuracy_at_200_steps":0.827578125,"delta":0.37822172410044536,"sigma50":0.011469350542610132,"sigma50_status":"crossed","tanh_slope_mean":0.5585940201342902,"readout_norm":2.185621936880294,"fisher_orthogonality":0.8110794383030591},{"arm":"free","lam":0.3,"seed":0,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.07770597162977882,"sigma50":0.06410197044101952,"sigma50_status":"crossed","tanh_slope_mean":0.9347727584624052,"readout_norm":7.501482190026858,"fisher_orthogonality":0.4975170761740731},{"arm":"capped","lam":0.3,"seed":0,"accuracy":1.0,"accuracy_at_200_steps":0.622734375,"delta":0.3811241550479427,"sigma50":0.00944394349263601,"sigma50_status":"crossed","tanh_slope_mean":0.6152311711042844,"readout_norm":2.185621936880294,"fisher_orthogonality":0.8452060748171649},{"arm":"free","lam":1.0,"seed":0,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.07136176056973403,"sigma50":0.050869403480433034,"sigma50_status":"crossed","tanh_slope_mean":0.9381437502314117,"readout_norm":8.006706780165189,"fisher_orthogonality":0.48253971478803426},{"arm":"capped","lam":1.0,"seed":0,"accuracy":1.0,"accuracy_at_200_steps":0.2404296875,"delta":0.3020034660252487,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.722297681149996,"readout_norm":2.185621936880294,"fisher_orthogonality":0.839803008677116},{"arm":"free","lam":3.0,"seed":0,"accuracy":1.0,"accuracy_at_200_steps":0.3433984375,"delta":0.06587116588655782,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.9410137017089134,"readout_norm":8.369849054293029,"fisher_orthogonality":0.5033580372733886},{"arm":"capped","lam":3.0,"seed":0,"accuracy":1.0,"accuracy_at_200_steps":0.3340625,"delta":0.23323935450281028,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.8023524866859216,"readout_norm":2.1856219368802936,"fisher_orthogonality":1.0040313046547023},{"arm":"free","lam":10.0,"seed":0,"accuracy":1.0,"accuracy_at_200_steps":0.1892578125,"delta":0.06598455878299318,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.9377308822411795,"readout_norm":8.262096028367907,"fisher_orthogonality":0.5664693523247389},{"arm":"capped","lam":10.0,"seed":0,"accuracy":1.0,"accuracy_at_200_steps":0.1971484375,"delta":0.15623778725908755,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.8725544126694483,"readout_norm":2.185621936880294,"fisher_orthogonality":0.7648943401311397},{"arm":"free","lam":0.0,"seed":1,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.8460943500173724,"sigma50":0.1600440679084933,"sigma50_status":"crossed","tanh_slope_mean":0.16937339756609496,"readout_norm":3.2995640861250566,"fisher_orthogonality":0.9999957726035504},{"arm":"capped","lam":0.0,"seed":1,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.8464734724481593,"sigma50":0.1597147314943315,"sigma50_status":"crossed","tanh_slope_mean":0.16929399822151336,"readout_norm":3.2981962797673314,"fisher_orthogonality":0.9999957822936757},{"arm":"free","lam":0.01,"seed":1,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.103796439803897,"sigma50":0.06496783227550941,"sigma50_status":"crossed","tanh_slope_mean":0.8890632157991218,"readout_norm":6.230591017479005,"fisher_orthogonality":0.48358146127354734},{"arm":"capped","lam":0.01,"seed":1,"accuracy":1.0,"accuracy_at_200_steps":0.977109375,"delta":0.24239725788908617,"sigma50":0.021958047263748483,"sigma50_status":"crossed","tanh_slope_mean":0.7648511315116017,"readout_norm":3.338206515874163,"fisher_orthogonality":0.7884068782946284},{"arm":"free","lam":0.03,"seed":1,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.10103914153457702,"sigma50":0.05319298229702299,"sigma50_status":"crossed","tanh_slope_mean":0.8993823549704789,"readout_norm":7.0733706407475445,"fisher_orthogonality":0.48313847297303647},{"arm":"capped","lam":0.03,"seed":1,"accuracy":1.0,"accuracy_at_200_steps":0.90640625,"delta":0.47117415587499595,"sigma50":0.0670614553427318,"sigma50_status":"crossed","tanh_slope_mean":0.5785139941705836,"readout_norm":2.6763953265021843,"fisher_orthogonality":0.9280704352715868},{"arm":"free","lam":0.1,"seed":1,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.1112916144495484,"sigma50":0.07629817516520135,"sigma50_status":"crossed","tanh_slope_mean":0.8946674039839134,"readout_norm":7.265123196799046,"fisher_orthogonality":0.5531920234587697},{"arm":"capped","lam":0.1,"seed":1,"accuracy":1.0,"accuracy_at_200_steps":0.847109375,"delta":0.22090035904718958,"sigma50":0.018033935736338824,"sigma50_status":"crossed","tanh_slope_mean":0.7768111901612786,"readout_norm":3.3382065158741625,"fisher_orthogonality":0.799603955510799},{"arm":"free","lam":0.3,"seed":1,"accuracy":1.0,"accuracy_at_200_steps":0.9152734375,"delta":0.08683711396754691,"sigma50":0.03633426181775938,"sigma50_status":"crossed","tanh_slope_mean":0.9119893854707438,"readout_norm":8.083022801146056,"fisher_orthogonality":0.6256558418410584},{"arm":"capped","lam":0.3,"seed":1,"accuracy":1.0,"accuracy_at_200_steps":0.7413671875,"delta":0.2245803053761421,"sigma50":0.023895289004252394,"sigma50_status":"crossed","tanh_slope_mean":0.77800758089261,"readout_norm":3.3382065158741625,"fisher_orthogonality":0.8405673023584306},{"arm":"free","lam":1.0,"seed":1,"accuracy":1.0,"accuracy_at_200_steps":0.80171875,"delta":0.08912014316772297,"sigma50":0.024683275727424,"sigma50_status":"crossed","tanh_slope_mean":0.9100493172392158,"readout_norm":8.20970871619844,"fisher_orthogonality":0.6939686502235353},{"arm":"capped","lam":1.0,"seed":1,"accuracy":1.0,"accuracy_at_200_steps":0.5530078125,"delta":0.19520437757062511,"sigma50":0.004815471965933286,"sigma50_status":"crossed","tanh_slope_mean":0.812340504130094,"readout_norm":3.338206515874162,"fisher_orthogonality":0.7883808642897133},{"arm":"free","lam":3.0,"seed":1,"accuracy":1.0,"accuracy_at_200_steps":0.396171875,"delta":0.08573397723380782,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.9143364850783898,"readout_norm":8.525797695484478,"fisher_orthogonality":0.7100696217604062},{"arm":"capped","lam":3.0,"seed":1,"accuracy":1.0,"accuracy_at_200_steps":0.3769140625,"delta":0.16999974630564121,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.8358116221379907,"readout_norm":3.3382065158741625,"fisher_orthogonality":0.7911860485944892},{"arm":"free","lam":10.0,"seed":1,"accuracy":1.0,"accuracy_at_200_steps":0.1596484375,"delta":0.08395862701236795,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.918299616871472,"readout_norm":8.292186213809115,"fisher_orthogonality":0.7308718069940267},{"arm":"capped","lam":10.0,"seed":1,"accuracy":1.0,"accuracy_at_200_steps":0.283984375,"delta":0.1337860570581991,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.870214871194789,"readout_norm":3.338206515874162,"fisher_orthogonality":0.7393910422877721},{"arm":"free","lam":0.0,"seed":2,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.837399956200865,"sigma50":0.1583454058477414,"sigma50_status":"crossed","tanh_slope_mean":0.21589190568618674,"readout_norm":1.987379428715255,"fisher_orthogonality":0.9999970788720212},{"arm":"capped","lam":0.0,"seed":2,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.837399956200865,"sigma50":0.1583454058477414,"sigma50_status":"crossed","tanh_slope_mean":0.21589190568618674,"readout_norm":1.987379428715255,"fisher_orthogonality":0.9999970788720212},{"arm":"free","lam":0.01,"seed":2,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.11474140197629935,"sigma50":0.07323377593312509,"sigma50_status":"crossed","tanh_slope_mean":0.906342803328649,"readout_norm":5.888705617456217,"fisher_orthogonality":0.519373629973486},{"arm":"capped","lam":0.01,"seed":2,"accuracy":1.0,"accuracy_at_200_steps":0.97828125,"delta":0.33584170589479084,"sigma50":0.012465705347045672,"sigma50_status":"crossed","tanh_slope_mean":0.4673039871684794,"readout_norm":2.073819078919977,"fisher_orthogonality":0.9515700346739376},{"arm":"free","lam":0.03,"seed":2,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.09552676196346885,"sigma50":0.059792339701202867,"sigma50_status":"crossed","tanh_slope_mean":0.9211090479737063,"readout_norm":6.516956000272995,"fisher_orthogonality":0.5362894765071399},{"arm":"capped","lam":0.03,"seed":2,"accuracy":1.0,"accuracy_at_200_steps":0.9975390625,"delta":0.35613689751842714,"sigma50":0.023534981922848166,"sigma50_status":"crossed","tanh_slope_mean":0.47556174983640753,"readout_norm":2.073819078919977,"fisher_orthogonality":0.8530882937445535},{"arm":"free","lam":0.1,"seed":2,"accuracy":1.0,"accuracy_at_200_steps":0.966640625,"delta":0.08331311855762114,"sigma50":0.04132958613166594,"sigma50_status":"crossed","tanh_slope_mean":0.9305160486270675,"readout_norm":7.0684077402150605,"fisher_orthogonality":0.522177138571135},{"arm":"capped","lam":0.1,"seed":2,"accuracy":1.0,"accuracy_at_200_steps":0.9680078125,"delta":0.35835022795952043,"sigma50":0.016710799181897735,"sigma50_status":"crossed","tanh_slope_mean":0.5053852734297786,"readout_norm":2.073819078919977,"fisher_orthogonality":0.8339612784466143},{"arm":"free","lam":0.3,"seed":2,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.08712562026999301,"sigma50":0.06743898257809249,"sigma50_status":"crossed","tanh_slope_mean":0.925944493761708,"readout_norm":7.0285210782299,"fisher_orthogonality":0.5012366350293608},{"arm":"capped","lam":0.3,"seed":2,"accuracy":1.0,"accuracy_at_200_steps":0.760390625,"delta":0.37913484021291655,"sigma50":0.01589124547136132,"sigma50_status":"crossed","tanh_slope_mean":0.5649403778810956,"readout_norm":2.0738190789199775,"fisher_orthogonality":0.8242282949983744},{"arm":"free","lam":1.0,"seed":2,"accuracy":1.0,"accuracy_at_200_steps":0.5805859375,"delta":0.07577337882791453,"sigma50":0.010669243929388315,"sigma50_status":"crossed","tanh_slope_mean":0.9345471695222153,"readout_norm":7.863037859394179,"fisher_orthogonality":0.5644491243053882},{"arm":"capped","lam":1.0,"seed":2,"accuracy":1.0,"accuracy_at_200_steps":0.699140625,"delta":0.32030942393366757,"sigma50":0.015372183129398413,"sigma50_status":"crossed","tanh_slope_mean":0.6958291577605614,"readout_norm":2.073819078919977,"fisher_orthogonality":0.8476290692535725},{"arm":"free","lam":3.0,"seed":2,"accuracy":0.9970703125,"accuracy_at_200_steps":0.4823828125,"delta":0.11394632530986819,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.9297338085227965,"readout_norm":8.308772319895875,"fisher_orthogonality":0.5527098080053992},{"arm":"capped","lam":3.0,"seed":2,"accuracy":1.0,"accuracy_at_200_steps":0.426640625,"delta":0.23989014589256882,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.7878728610829021,"readout_norm":2.073819078919977,"fisher_orthogonality":0.8425329249443386},{"arm":"free","lam":10.0,"seed":2,"accuracy":1.0,"accuracy_at_200_steps":0.17046875,"delta":0.05995196336205148,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.941603602190065,"readout_norm":8.139543801485704,"fisher_orthogonality":0.6013401930935601},{"arm":"capped","lam":10.0,"seed":2,"accuracy":1.0,"accuracy_at_200_steps":0.477265625,"delta":0.1619969074289022,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.8603174850236974,"readout_norm":2.073819078919977,"fisher_orthogonality":0.7528109509678912},{"arm":"free","lam":0.0,"seed":3,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.7874417943115057,"sigma50":0.15390968105753322,"sigma50_status":"crossed","tanh_slope_mean":0.2831864935457615,"readout_norm":2.018192613566771,"fisher_orthogonality":0.9999542328505299},{"arm":"capped","lam":0.0,"seed":3,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.7877123981838371,"sigma50":0.15514996445421805,"sigma50_status":"crossed","tanh_slope_mean":0.28313147561052304,"readout_norm":2.018194146274387,"fisher_orthogonality":0.999954320591682},{"arm":"free","lam":0.01,"seed":3,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.11629235190118561,"sigma50":0.07440019816461364,"sigma50_status":"crossed","tanh_slope_mean":0.9066769834484795,"readout_norm":5.974390800017689,"fisher_orthogonality":0.563988128533398},{"arm":"capped","lam":0.01,"seed":3,"accuracy":1.0,"accuracy_at_200_steps":0.8642578125,"delta":0.31628046766539736,"sigma50":0.006542941341566097,"sigma50_status":"crossed","tanh_slope_mean":0.48137646825020425,"readout_norm":2.126409037998746,"fisher_orthogonality":1.1414345406901516},{"arm":"free","lam":0.03,"seed":3,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.09712670002705336,"sigma50":0.06079691274365016,"sigma50_status":"crossed","tanh_slope_mean":0.9243833782818092,"readout_norm":6.727324806873579,"fisher_orthogonality":0.5350978589620826},{"arm":"capped","lam":0.03,"seed":3,"accuracy":1.0,"accuracy_at_200_steps":0.996796875,"delta":0.36202984209946865,"sigma50":0.01710862199402487,"sigma50_status":"crossed","tanh_slope_mean":0.503302659868353,"readout_norm":2.1264090379987466,"fisher_orthogonality":0.8403662990720616},{"arm":"free","lam":0.1,"seed":3,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.08381130320022538,"sigma50":0.0628220744990136,"sigma50_status":"crossed","tanh_slope_mean":0.9358780298381579,"readout_norm":7.445931861905871,"fisher_orthogonality":0.5093808274155642},{"arm":"capped","lam":0.1,"seed":3,"accuracy":1.0,"accuracy_at_200_steps":0.878828125,"delta":0.3769290708249548,"sigma50":0.014308407495801034,"sigma50_status":"crossed","tanh_slope_mean":0.5362348925554427,"readout_norm":2.1264090379987457,"fisher_orthogonality":0.8326795374084386},{"arm":"free","lam":0.3,"seed":3,"accuracy":1.0,"accuracy_at_200_steps":0.942734375,"delta":0.06866369817109941,"sigma50":0.03550539029086244,"sigma50_status":"crossed","tanh_slope_mean":0.9475171628966205,"readout_norm":8.104915020976875,"fisher_orthogonality":0.4876974421096933},{"arm":"capped","lam":0.3,"seed":3,"accuracy":1.0,"accuracy_at_200_steps":0.88125,"delta":0.37974352463022604,"sigma50":0.020449106885770816,"sigma50_status":"crossed","tanh_slope_mean":0.5918149387988737,"readout_norm":2.126409037998746,"fisher_orthogonality":0.833902115522574},{"arm":"free","lam":1.0,"seed":3,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.07122061779321669,"sigma50":0.05039158136612115,"sigma50_status":"crossed","tanh_slope_mean":0.9437285949743757,"readout_norm":8.208662755387802,"fisher_orthogonality":0.517421301474121},{"arm":"capped","lam":1.0,"seed":3,"accuracy":1.0,"accuracy_at_200_steps":0.444375,"delta":0.31583018688474584,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.6998874781230526,"readout_norm":2.126409037998746,"fisher_orthogonality":0.8062044209006043},{"arm":"free","lam":3.0,"seed":3,"accuracy":1.0,"accuracy_at_200_steps":0.17453125,"delta":0.06651560237766257,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.9435427877398953,"readout_norm":8.29268794404822,"fisher_orthogonality":0.5515178756006186},{"arm":"capped","lam":3.0,"seed":3,"accuracy":1.0,"accuracy_at_200_steps":0.3679296875,"delta":0.23147903966544808,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.7900677993129509,"readout_norm":2.126409037998746,"fisher_orthogonality":0.797947900740269},{"arm":"free","lam":10.0,"seed":3,"accuracy":1.0,"accuracy_at_200_steps":0.2678515625,"delta":0.06324017579926394,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.9432566291119827,"readout_norm":8.266902761497676,"fisher_orthogonality":0.5706183966917843},{"arm":"capped","lam":10.0,"seed":3,"accuracy":1.0,"accuracy_at_200_steps":0.1965234375,"delta":0.1598693187460092,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.8673268986619025,"readout_norm":2.126409037998746,"fisher_orthogonality":0.7823333631977176},{"arm":"free","lam":0.0,"seed":4,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.8356011964132228,"sigma50":0.15692510571364196,"sigma50_status":"crossed","tanh_slope_mean":0.2218669527769479,"readout_norm":2.123918223784378,"fisher_orthogonality":0.9999898594853184},{"arm":"capped","lam":0.0,"seed":4,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.8376661399124664,"sigma50":0.158168742826049,"sigma50_status":"crossed","tanh_slope_mean":0.21924443030802077,"readout_norm":2.1212412769915905,"fisher_orthogonality":0.9999906756322376},{"arm":"free","lam":0.01,"seed":4,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.11603013712495225,"sigma50":0.07585158785851752,"sigma50_status":"crossed","tanh_slope_mean":0.9047157616338617,"readout_norm":5.95341527830676,"fisher_orthogonality":0.5441020386969673},{"arm":"capped","lam":0.01,"seed":4,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.3771498965981094,"sigma50":0.058428955960725754,"sigma50_status":"crossed","tanh_slope_mean":0.4991600617826588,"readout_norm":2.206181454635739,"fisher_orthogonality":0.8720991433788267},{"arm":"free","lam":0.03,"seed":4,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.09878801157046758,"sigma50":0.0650400377552779,"sigma50_status":"crossed","tanh_slope_mean":0.9198728631006224,"readout_norm":6.57588788276976,"fisher_orthogonality":0.5661986682085626},{"arm":"capped","lam":0.03,"seed":4,"accuracy":1.0,"accuracy_at_200_steps":0.796328125,"delta":0.3985223439215002,"sigma50":0.01011505878695431,"sigma50_status":"crossed","tanh_slope_mean":0.54602035920085,"readout_norm":2.2061814546357392,"fisher_orthogonality":0.8190767333270649},{"arm":"free","lam":0.1,"seed":4,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.08860064090093758,"sigma50":0.06513151834091643,"sigma50_status":"crossed","tanh_slope_mean":0.9261331698567048,"readout_norm":6.959856318399477,"fisher_orthogonality":0.5598650234456665},{"arm":"capped","lam":0.1,"seed":4,"accuracy":1.0,"accuracy_at_200_steps":0.90265625,"delta":0.3963970054730053,"sigma50":0.02606345453321604,"sigma50_status":"crossed","tanh_slope_mean":0.5616705128021512,"readout_norm":2.2061814546357392,"fisher_orthogonality":0.8510530248902418},{"arm":"free","lam":0.3,"seed":4,"accuracy":1.0,"accuracy_at_200_steps":0.997265625,"delta":0.07750903702999394,"sigma50":0.04183133874442162,"sigma50_status":"crossed","tanh_slope_mean":0.9328457873064472,"readout_norm":7.476006821435862,"fisher_orthogonality":0.5375075211787423},{"arm":"capped","lam":0.3,"seed":4,"accuracy":1.0,"accuracy_at_200_steps":0.7525,"delta":0.3716502596867187,"sigma50":0.02116508622498902,"sigma50_status":"crossed","tanh_slope_mean":0.6253360310725518,"readout_norm":2.206181454635739,"fisher_orthogonality":0.8255565910047602},{"arm":"free","lam":1.0,"seed":4,"accuracy":1.0,"accuracy_at_200_steps":1.0,"delta":0.07752711932827912,"sigma50":0.06634854330922513,"sigma50_status":"crossed","tanh_slope_mean":0.931808058947038,"readout_norm":7.699550890505224,"fisher_orthogonality":0.4929865527786992},{"arm":"capped","lam":1.0,"seed":4,"accuracy":1.0,"accuracy_at_200_steps":0.3012890625,"delta":0.30064388648194923,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.7214298648379112,"readout_norm":2.2061814546357392,"fisher_orthogonality":0.82190928657612},{"arm":"free","lam":3.0,"seed":4,"accuracy":1.0,"accuracy_at_200_steps":0.2037890625,"delta":0.07095302295120909,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.934587147392639,"readout_norm":8.219809085460847,"fisher_orthogonality":0.5218049530224553},{"arm":"capped","lam":3.0,"seed":4,"accuracy":1.0,"accuracy_at_200_steps":0.2590625,"delta":0.23247484140000277,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.794903459160794,"readout_norm":2.206181454635739,"fisher_orthogonality":0.8094625548190222},{"arm":"free","lam":10.0,"seed":4,"accuracy":1.0,"accuracy_at_200_steps":0.163359375,"delta":0.06371977339271635,"sigma50":0.0,"sigma50_status":"below","tanh_slope_mean":0.9385445839901828,"readout_norm":8.186319480083167,"fisher_orthogonality":0.5878171708543102},{"arm":"capped","lam":10.0,"seed":4,"accuracy":1.0,"accuracy_at_200_steps":0.7090234375,"delta":0.15790917593783352,"sigma50":0.02125407468276465,"sigma50_status":"crossed","tanh_slope_mean":0.8571928338628515,"readout_norm":2.206181454635739,"fisher_orthogonality":0.7546776294227372}],"orthogonal":{"sigma50":[0.09796764731869259,0.11745286550182664],"delta":[4.604182880295574e-05,0.03374304995356961]}};
-const LAMS = [0, 0.01, 0.03, 0.1, 0.3, 1, 3, 10];
-const Y = {
-  sigma50: { label: "Noise tolerance", title: "noise per step that halves accuracy at 200 tokens", max: 0.18, ticks: [0, 0.05, 0.1, 0.15], fmt: (v) => v.toFixed(3) },
-  accuracy_at_200_steps: { label: "Accuracy at 200 tokens", title: "accuracy at 200 tokens, trained on 24", max: 1.05, ticks: [0, 0.25, 0.5, 0.75, 1], fmt: (v) => Math.round(v * 100) + "%" },
-  tanh_slope_mean: { label: "How linear", title: "mean slope of tanh at visited states (1 = linear)", max: 1.05, ticks: [0, 0.25, 0.5, 0.75, 1], fmt: (v) => v.toFixed(2) },
-  readout_norm: { label: "Readout size", title: "norm of the readout weights", max: 10.5, ticks: [0, 2.5, 5, 7.5, 10], fmt: (v) => v.toFixed(2) },
-};
-const $ = (id) => document.getElementById(id);
-let ykey = "sigma50", arm = "both";
-let selected = DATA.runs.reduce((best, r, i) => (r.delta < DATA.runs[best].delta ? i : best), 0);
-// The plot is drawn at its own pixel width, so labels keep their set size on a narrow screen.
-let X0 = 52, X1 = 700, Y0 = 20, Y1 = 340;
-const XMIN = Math.log10(0.04), XMAX = Math.log10(1.1);
-const px = (d) => X0 + ((Math.log10(d) - XMIN) / (XMAX - XMIN)) * (X1 - X0);
-const py = (v) => Y1 - (v / Y[ykey].max) * (Y1 - Y0);
-function choice(parent, items, get, set) {
-  items.forEach(([key, label]) => {
-    const b = document.createElement("button");
-    b.textContent = label;
-    b.dataset.key = key;
-    b.addEventListener("click", () => { set(key); draw(); });
-    $(parent).appendChild(b);
-  });
-}
-choice("ysel", Object.entries(Y).map(([k, v]) => [k, v.label]), () => ykey, (k) => { ykey = k; });
-choice("armsel", [["both", "Both"], ["free", "Free"], ["capped", "Capped"]], () => arm, (k) => { arm = k; });
-function shape(r, i, x, y, cls) {
-  const s = 6, attrs = `class="pt l${LAMS.indexOf(r.lam)} ${cls}" data-i="${i}" tabindex="0" role="button" aria-label="${r.arm} readout, penalty ${r.lam}, seed ${r.seed}"`;
-  return r.arm === "free" ? `<circle ${attrs} cx="${x}" cy="${y}" r="${s}"/>` : `<rect ${attrs} x="${x - s + 0.5}" y="${y - s + 0.5}" width="${2 * s - 1}" height="${2 * s - 1}"/>`;
-}
-function draw() {
-  document.querySelectorAll("#ysel button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.key === ykey));
-  document.querySelectorAll("#armsel button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.key === arm));
-  const y = Y[ykey];
-  const width = Math.max(300, $("plot").clientWidth || 720), height = Math.round(Math.min(380, Math.max(280, width * 0.55)));
-  $("plot").setAttribute("viewBox", `0 0 ${width} ${height}`);
-  X1 = width - 14; Y1 = height - 30;
-  $("ytitle").textContent = y.title[0].toUpperCase() + y.title.slice(1);
-  let svg = "";
-  if (ykey === "sigma50") {
-    const [lo, hi] = DATA.orthogonal.sigma50;
-    svg += `<rect class="band" x="${X0}" width="${X1 - X0}" y="${py(hi)}" height="${py(lo) - py(hi)}"/><text x="${X1 - 6}" y="${py(hi) - 5}" text-anchor="end">rotation-constrained networks</text>`;
-  }
-  y.ticks.forEach((t) => { svg += `<line class="gridline" x1="${X0}" x2="${X1}" y1="${py(t)}" y2="${py(t)}"/><text x="${X0 - 8}" y="${py(t) + 4}" text-anchor="end">${ykey === "accuracy_at_200_steps" ? Math.round(t * 100) + "%" : t}</text>`; });
-  [0.05, 0.1, 0.2, 0.5, 1].forEach((t) => { svg += `<text x="${px(t)}" y="${Y1 + 20}" text-anchor="middle">${t}</text>`; });
-  svg += `<line class="threshold" x1="${px(0.05)}" x2="${px(0.05)}" y1="${Y0}" y2="${Y1}"/>`;
-  DATA.runs.forEach((r, i) => {
-    if (arm !== "both" && r.arm !== arm) return;
-    svg += shape(r, i, px(r.delta).toFixed(1), py(r[ykey]).toFixed(1), i === selected ? "sel" : "");
-  });
-  $("plot").innerHTML = svg;
-  const r = DATA.runs[selected];
-  $("detail").innerHTML = `<b>${r.arm === "free" ? "Free" : "Capped"} readout, penalty strength ${r.lam}, seed ${r.seed}</b>
-    <dl><div><dt>Isometry defect δ</dt><dd>${r.delta.toFixed(3)}</dd></div>
-    <div><dt>Accuracy at 24 tokens</dt><dd>${(r.accuracy * 100).toFixed(1)}%</dd></div>
-    <div><dt>Accuracy at 200 tokens</dt><dd>${(r.accuracy_at_200_steps * 100).toFixed(1)}%</dd></div>
-    <div><dt>Noise tolerance</dt><dd>${r.sigma50.toFixed(3)}</dd></div>
-    <div><dt>Mean slope of tanh</dt><dd>${r.tanh_slope_mean.toFixed(2)}</dd></div>
-    <div><dt>Readout size</dt><dd>${r.readout_norm.toFixed(2)}</dd></div>
-    <div><dt>Loop error</dt><dd>${r.fisher_orthogonality.toFixed(2)}</dd></div></dl>`;
-}
-$("plot").addEventListener("pointerover", pick);
-$("plot").addEventListener("click", pick);
-$("plot").addEventListener("focusin", pick);
-function pick(e) {
-  const i = e.target && e.target.dataset ? e.target.dataset.i : undefined;
-  if (i === undefined || Number(i) === selected) return;
-  selected = Number(i);
-  document.querySelectorAll(".pt").forEach((el) => el.classList.toggle("sel", Number(el.dataset.i) === selected));
-  const keep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.i : null;
-  draw();
-  if (keep !== null && keep !== undefined) { const el = document.querySelector(`.pt[data-i="${keep}"]`); if (el) el.focus(); }
-}
-$("legend").innerHTML = `<span>Penalty strength:</span>` + LAMS.map((l, i) => `<span><svg viewBox="0 0 14 14"><circle class="l${i}" cx="7" cy="7" r="6"/></svg>${l}</span>`).join("") +
-  `<span><svg viewBox="0 0 14 14"><circle class="l0" cx="7" cy="7" r="6"/></svg>circle: free readout</span><span><svg viewBox="0 0 14 14"><rect class="l0" x="1.5" y="1.5" width="11" height="11"/></svg>square: capped readout</span>`;
-window.addEventListener("resize", draw);
-$("note").textContent = "The grey band on the noise-tolerance plot is the range for the five rotation-constrained networks, whose defect is under 0.04. Noise tolerance is the noise added to the state at every step, as a fraction of the distance between neighbouring states, at which accuracy at 200 tokens falls to 50%. It is 0 for runs already under 50% with no noise. Loop error is how far the network's transport round loops of up to 8 tokens is from preserving lengths (0 = preserved).";
-draw();
+CT.mountRuns(document.getElementById("figure"), DATA, {});
 </script>
 </body>
 </html>

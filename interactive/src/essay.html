@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>__TITLE__</title>
+<style>
+/*__CSS__*/
+/* ---- the essay ---- */
+:root {
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --prose: max(17px, calc(var(--base) * 1.14));
+}
+.essay { max-width: 900px; margin: 0 auto; font: 400 var(--prose) / 1.6 var(--serif); }
+.essay > * { max-width: 40rem; }
+.essay > figure, .essay > .wide { max-width: none; }
+.essay p { margin: 0 0 1em; }
+.essay > .kicker { font: 400 var(--t-small) / 1.4 var(--sans); color: var(--muted-ink); margin: 0 0 10px; }
+.essay h1 { font: 600 clamp(30px, 5vw, 46px) / 1.1 var(--serif); letter-spacing: -0.01em; margin: 0 0 14px; max-width: 16em; }
+.essay > .standfirst { font-size: calc(var(--prose) * 1.12); line-height: 1.5; color: var(--muted-ink); }
+.essay > .byline { font: 400 var(--t-small) / 1.4 var(--sans); color: var(--muted-ink); padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 28px; }
+.essay h2 { font: 600 calc(var(--prose) * 1.4) / 1.2 var(--serif); margin: 2.1em 0 0.6em; }
+.essay a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.essay ol, .essay ul { margin: 0 0 1em; padding-left: 1.3em; }
+.essay li { margin-bottom: 0.45em; }
+.essay strong { font-weight: 650; }
+.essay code { font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); font-size: 0.9em; }
+.essay figure { margin: 1.8em 0 2.2em; padding: clamp(14px, 2.4vw, 22px); border: 1px solid var(--line); border-radius: calc(var(--corner) + 4px); }
+.essay .wide { margin: 1.4em 0 1.8em; overflow-x: auto; }
+.essay table { border-collapse: collapse; width: 100%; font: 400 var(--base) / 1.4 var(--sans); font-variant-numeric: tabular-nums; }
+.essay th, .essay td { text-align: left; padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.essay th { font-weight: 650; }
+.essay td:first-child { font-weight: 650; white-space: nowrap; }
+@media (max-width: 560px) { .essay td:first-child { white-space: normal; } }
+</style>
+</head>
+<body>
+<article class="essay">
+__BODY__
+</article>
+<script>
+/*__CORE__*/
+/*__WIDGETS__*/
+</script>
+<script>
+const DATA = /*__DATA__*/;
+const MOUNTS = { carry: ["mountSteering", { mode: "carry" }], loops: ["mountSteering", { mode: "loops" }], runs: ["mountRuns", {}], plateau: ["mountPlateau", {}] };
+document.querySelectorAll("[data-figure]").forEach((el) => {
+  const [fn, opts] = MOUNTS[el.dataset.figure];
+  CT[fn](el, DATA, { ...opts, heading: "h3" });
+});
+</script>
+</body>
+</html>

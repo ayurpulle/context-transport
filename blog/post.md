@@ -1,0 +1,125 @@
+*An informal research note and working hypothesis*
+
+# The Same Vector Is Not the Same Feature
+
+A steering vector found in one context has to be carried to the next by the network's own dynamics. In a small recurrent network this can be done exactly, and the carried vector then keeps its effect for as long as I measured. A network trained without constraints does not have the property, and I could not train it in.
+
+Ayur Pulle · December 2026 · 9-minute read · [Code and results](https://github.com/ayurpulle/context-transport)
+
+## The short version
+
+I think the usual way of reusing a feature direction across contexts is wrong in a specific, measurable way, and that the network already contains the right way.
+
+When we find a direction in activation space, a steering vector or a probe, we normally add the same vector everywhere. That assumes activation space is flat: that the same direction at two different states means the same thing. A recurrent network lets us test this, because it has its own map for moving directions from one state to the next. That map is the Jacobian of its state update. Nudge the state before a token, and the Jacobian says what nudge you have after it.
+
+So I built a small model organism and asked one question. Does the network's own Jacobian carry directions between contexts without changing how much they matter to the output? "How much they matter" has a natural ruler, the Fisher metric: the squared length of a small nudge is twice the KL divergence it causes in the output distribution. If every step preserves that length, a carried steering vector has the same effect everywhere.
+
+The argument has four steps.
+
+1. The property exists. I can build a network by hand in which it holds to floating-point precision, and a network whose transitions are constrained to be rotations learns it from data.
+2. Where it holds, it pays off. A steering vector carried by the Jacobians keeps its effect and its meaning for 50 tokens. The same vector applied unchanged keeps roughly its strength and loses its meaning.
+3. Carrying depends on the route. Take a vector round a loop that brings the network back to the same state, and it can come back rotated. I saw this in 24 of the 25 trained networks I tested, whether or not they had the property.
+4. An unconstrained network does not have the property, and resisted my attempt to give it one. Left alone, it forgets a nudge within a few tokens. Penalised, it moved toward the property only by making itself nearly linear, and it became fragile on the way.
+
+The fourth step is a failed prediction. I wrote down, with thresholds, that a free network could be trained to carry directions faithfully at full accuracy. In 80 training runs it never did. I think that failure is the most useful part of this note.
+
+| Network | Defect δ (0 = faithful) | Carried vector over 50 tokens | Noise it tolerates |
+|---|---|---|---|
+| Hand-built | 0 | keeps strength and direction | not measured |
+| Rotations, trained | 0.00005–0.034 | keeps strength and direction | 0.098–0.117 |
+| Tanh, trained | 0.79–0.85 | gone within a few tokens | 0.154–0.160 |
+| Tanh with a penalty on δ | 0.060–0.117 | neither kept | 0–0.076 |
+
+Everything here is one task, networks with 32 hidden units, and five seeds per setting. Read the numbers as a description of this organism.
+
+## A cube with one marked face
+
+A cube has one face marked. Each token turns the cube a quarter turn about one of three fixed axes, in either direction. After every token the network reports which of six directions the marked face points.
+
+I chose this for two reasons. The turns form a group, so every token can be undone and nothing in the task forces the network to forget. And the answer is less than the cube's full orientation: the cube can spin about the marked face's own axis without the answer changing. That spare freedom, four quarter turns, is what makes routes matter later.
+
+The simplest network that solves the task keeps the marked face's direction as a vector in three dimensions and multiplies it by one rotation matrix per token. For that network I can check everything. There are 6 states and 6 tokens, so 36 transitions, and every one of them preserves the Fisher length of every nudge.
+
+That is not because the Fisher ruler is the ordinary ruler in disguise. At the middle of the three readout temperatures I tested, it is 1.48 times stiffer along the marked axis than across it, and the rotations carry that lopsidedness with them.
+
+I measure the failure to preserve length with one number, the defect δ. It is 0 when every nudge in the directions that separate the six answers keeps its Fisher length across a step, and 1 when the step wipes those directions out.
+
+One check made me trust the measurement. I skewed the hand-built dynamics with a fixed change of coordinates and left the readout alone. The network still solves the task, and every loop still has eigenvalues of size exactly 1, so the dynamics preserve *some* ruler. They no longer preserve the one the output cares about, and δ jumps to 1.35. The measurement separates "preserves something" from "preserves what matters to the output".
+
+## Where it works
+
+The first trained organism has 32 hidden units. Each token's transition is constrained to be a rotation, and the readout is free. Nothing told the readout to respect the geometry.
+
+It learned to. The defect fell as the square root of the excess training loss, across twelve orders of magnitude, with no floor.
+
+{{plateau}}
+
+Every seed went through the same two stages. It first sat on a plateau using the three-dimensional solution, then left it for a five-dimensional one that also tracks which axis the face lies on. Only the larger solution can fit the smoothed training labels exactly.
+
+At the 3,000 steps I had planned, one seed of five was at δ = 0.0502 against my threshold of 0.05, because it left the plateau late. At 6,000 steps all five were under, between 0.00005 and 0.034.
+
+Then the test I cared about. I fitted a steering vector at a state where the marked face points up, aimed at the answer "+x". The network then read 50 more random tokens. At each step I applied either the vector pushed through the Jacobians so far, or the original vector unchanged.
+
+The figure below runs these networks in your browser. The numbers for the rotation-constrained ones, over 256 walks each:
+
+- **Carried vector.** Its KL effect changed by at most 0.0004 per token in log terms. The change it made to the output probabilities was the original change, turned along with the cube: cosine 0.999 to 1.000.
+- **Unchanged vector.** Its effect had cosine 0.35 with the turned original.
+
+The unchanged vector did not get weaker. On 84% of steps its strength was within a factor of 1.5 of the original, and on the rest it was 2 to 5.6 times stronger. If I had measured only how strongly it steered, I would have concluded it worked. It was pushing at least as hard as before, toward the wrong answers.
+
+{{carry}}
+
+## Going round a loop
+
+Start with the face pointing up, and return it there by three routes: turn about x and undo it; one quarter turn about the vertical axis; two quarter turns about the vertical axis. The network ends in the same state each time. The figure below plays them.
+
+The carried vector does not. Aimed at +x when it set out, it comes back aimed at +x, +y and −x. In the rotation-constrained network it comes back with the same strength each time.
+
+{{loops}}
+
+This is not an error in the transport. "The same feature in a new context" has no answer here that is independent of the route. In the hand-built network I enumerated all 336,178 loops of up to 8 tokens from each state. The rotation a loop applies is always 0°, ±90° or 180°, set by how far the loop spins the cube about its marked axis.
+
+The three-route test gave the expected answers in 24 of 25 trained networks, including ones that were far from preserving lengths. Route-dependence seems to come with the task, not with the property.
+
+## What a free network does instead
+
+The second organism is a tanh network with an unconstrained matrix per token. It solves the task perfectly, including at 200 tokens after training on 24.
+
+It does not carry anything. Its defect is 0.79 to 0.85. Each of the six answers is an attractor, and a nudge's KL effect falls by a factor of roughly 4 to 6 per token. A steering vector carried by this network's Jacobians is gone within a few tokens.
+
+That is a sensible thing for a network to do, because it buys robustness. I added noise to the state at every step and found the level at which accuracy at 200 tokens halves. As a fraction of the distance between neighbouring states, the contracting networks tolerate 0.154 to 0.160 per step. The rotation-constrained ones tolerate 0.098 to 0.117. A network that preserves every nudge also preserves every error.
+
+Then I tried to train the property in, with a penalty on δ at seven strengths, five seeds each. My prediction was δ under 0.05 at full accuracy.
+
+- **No run got there.** The 35 penalised runs ended between 0.060 and 0.117. One run with more than three times the training reached 0.052.
+- **They got close by becoming linear.** The mean slope of tanh at the states the network visits rose from 0.17–0.28 to 0.89–0.95, and the readout grew 1.9 to 4.2 times larger to compensate.
+- **With that route closed, they stalled.** When I capped the readout's size, no run went below 0.134.
+- **They became fragile.** At the two strongest penalties the networks kept 99.7 to 100% accuracy at the training length and fell to 16 to 48% at 200 tokens, with no noise added.
+
+{{runs}}
+
+My reading, which I have not proven: a tanh unit's slope depends on the state, and one matrix per token has to serve six states with six different patterns of saturation. The only way to make that uniform is to stop saturating.
+
+As a control I trained the same network on a task where tokens overwrite the state. There, forgetting is required, and δ on the overwriting tokens was 0.9999 or more in every seed.
+
+## What I got wrong
+
+**The hypothesis.** I predicted a free network could reach the property at full accuracy. It approached it only as a linear limit.
+
+**The measurement.** A per-step defect is not enough on its own. In the penalised networks, with δ between 0.06 and 0.12 per step, loops of up to 8 tokens were far from preserving lengths. The steering test showed the same gap. In the most heavily penalised networks, for the 12 tokens after the vector was fitted, which stay inside the training length, its decay matched what the per-step measurement predicted: −0.046 to −0.069 per token against −0.046 to −0.071. Beyond that, the effect grew instead. Part of the reason is that the Fisher ruler sees only 5 of the 32 dimensions. A vector can leave through the 27 it cannot see and come back later. When I dropped the unseen part at every step, most of the growth went away.
+
+**The bookkeeping.** An independent review of the code found no error in the measurements. It did find that I had picked one group of models by a looser rule than the one I had written down, judged two criteria on fewer models than the plan named, and reported several medians as if they were ranges. Those are fixed, and the plan in the repository keeps the record. Every model was then retrained from nothing in a fresh copy, and all 131 result files matched.
+
+## What I think this means
+
+This part is speculation.
+
+Adding the same vector in every context is a bet that activation space is flat. In this organism the bet fails in a way that is easy to miss: the strength looks right and the direction is wrong. When steering is evaluated across contexts, I would check where it pushes, not only how hard.
+
+The network has its own way of carrying a direction. Where that carrying preserves the Fisher ruler, "the same feature" is well defined along a path, and only along a path.
+
+Whether large trained networks look more like the rotation-constrained organism or the contracting one is a question this work does not touch. A transformer has no state-update Jacobian between positions at the same layer, so its transport has to be defined before it can be measured. My guess is that real networks do both: contract on what they have finished deciding, and carry what they still need. I would like to be shown wrong.
+
+## Try it
+
+The [repository](https://github.com/ayurpulle/context-transport) has the code, every result file, the plan with its frozen predictions, and the log of what changed and why. Everything reruns on a laptop in under an hour.
