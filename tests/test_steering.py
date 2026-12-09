@@ -25,6 +25,13 @@ def test_transported_vector_keeps_its_kl_and_its_direction_in_the_exact_models(m
     assert min(run["cos_transported"]) > 1 - 1e-9
     assert 3.8 < run["quadratic_ratio"] < 4.2
     assert steering.predicted_slope(raw["steps"]["q_eigs"]) == pytest.approx(0, abs=1e-9)
+    # Two frames. The carried vector follows the painted arrow; the unchanged one keeps its first target.
+    assert min(run["arrow_share_transported"]) == 1.0
+    assert min(run["arrow_share_fixed"][1:]) < 0.5 and min(run["target_share_transported"][1:]) < 0.5
+    if model.d == 5:
+        # With the wrong answers equally likely, the output that gains most from the unchanged vector is always +x.
+        # (In the 3-dimensional model the face opposite the answer is so unlikely that a side face can gain more.)
+        assert min(run["target_share_fixed"]) == 1.0
     # The fixed vector is the same vector, so its KL changes with the state and its effect is not the rotated original.
     assert max(run["quad_fixed"]) - min(run["quad_fixed"]) > 0.01
     assert min(run["cos_fixed"][1:]) < 0.9
@@ -48,11 +55,12 @@ def test_two_paths_give_equal_kl_and_rotated_targets():
     model = HandBuilt.cube(2.0)
     _, raw = evaluate_model(model, TASK, max_loop_len=0)
     out = steering.two_paths(model, TASK, raw["subspace"].basis, raw["fbar"], raw["min_between"])
-    assert [v["pushes_toward"] for v in out.values()] == ["+x", "+y", "-x"]
+    assert [v["pushes_toward"] for v in out.values()] == ["+x", "+y", "-x", "-y"]
     for v in out.values():
         assert v["kl_ratio_to_original"] == pytest.approx(1.0, abs=1e-9)
         assert v["share_pushing_toward_expected"] == 1.0
         assert v["return_gap_over_between_state_distance"] < 1e-9
+        assert v["return_gap_all_coordinates_over_norm"] < 1e-9
 
 
 def test_large_vector_is_scaled_to_the_target_kl():

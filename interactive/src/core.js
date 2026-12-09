@@ -150,7 +150,8 @@ const CT = (() => {
       const carried = this.model.effect(this.h, this.u), unchanged = this.model.effect(this.h, this.v);
       const argmax = (a) => a.indexOf(Math.max(...a));
       return {
-        p, answer: this.answer, says: argmax(p), shouldPush: this.dirIndex(matVec(rel, this.task.normals[this.target])),
+        p, answer: this.answer, says: argmax(p), target: this.target,
+        shouldPush: this.dirIndex(matVec(rel, this.task.normals[this.target])),
         carried: { ...carried, pushes: argmax(carried.dp), match: cosine(carried.dp, expected) },
         unchanged: { ...unchanged, pushes: argmax(unchanged.dp), match: cosine(unchanged.dp, expected) },
       };

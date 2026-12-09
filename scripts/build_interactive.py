@@ -135,7 +135,7 @@ def main():
 
     pages = {
         "carry": ("Carry a steering vector, or keep it fixed", "mountSteering", '{ mode: "carry" }', payload),
-        "loops": ("Three ways home, three different vectors", "mountSteering", '{ mode: "loops" }', payload),
+        "loops": ("Four ways home, four different vectors", "mountSteering", '{ mode: "loops" }', payload),
         "runs": ("All 80 training runs of the tanh network", "mountRuns", "{}", runs_payload),
         "plateau": ("Defect against how exact the fit is", "mountPlateau", "{}", {"plateau": plateau}),
     }

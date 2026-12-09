@@ -69,6 +69,10 @@ def steering_run(model, task: tasks.Task, basis: torch.Tensor, n_traj: int = 256
     step t = 0..horizon, means over trajectories of log KL for both kinds of
     vector at both scales, and the direction check.
 
+    Each vector is scored in two frames. In the frame of the cube ("cos_*"), the reference is the original
+    effect turned with the cube: where an arrow painted on the cube would now point. In the lab frame
+    ("lab_*"), the reference is the original effect, unturned: the output the vector was first aimed at.
+
     Two diagnostics ride along. "projected" transports the vector but, after
     every step, drops the part of it the readout cannot see at the new state
     (the Fisher projection onto D); a difference from plain transport means that
@@ -94,7 +98,9 @@ def steering_run(model, task: tasks.Task, basis: torch.Tensor, n_traj: int = 256
         mul, perm = torch.as_tensor(tasks.LEFT_MUL), torch.as_tensor(tasks.ELEMENT_PERM)
         g = torch.zeros(n_traj, dtype=torch.int64)
         keys = ("quad_transported", "quad_fixed", "kl_small_transported", "kl_small_fixed", "kl_large_transported",
-                "kl_large_fixed", "cos_transported", "cos_fixed", "quad_projected", "accuracy")
+                "kl_large_fixed", "cos_transported", "cos_fixed", "quad_projected", "accuracy",
+                "lab_cos_transported", "lab_cos_fixed", "target_share_transported", "target_share_fixed",
+                "arrow_share_transported", "arrow_share_fixed")
         out = {k: [] for k in keys}
         for t in range(horizon + 1):
             f = geometry.fisher(weight, model.logits(h))
@@ -104,7 +110,12 @@ def steering_run(model, task: tasks.Task, basis: torch.Tensor, n_traj: int = 256
                 out[f"quad_{name}"].append(_quad(f, vec).log().mean())
                 out[f"kl_small_{name}"].append(_kl_steered(model, h, EPS_SMALL * vec).clamp(min=1e-300).log().mean())
                 out[f"kl_large_{name}"].append(_kl_steered(model, h, eps_large * vec).clamp(min=1e-300).log().mean())
-                out[f"cos_{name}"].append(_cosine(torch.einsum("nab,bi,ni->na", cov, weight, vec), expected).mean())
+                dp = torch.einsum("nab,bi,ni->na", cov, weight, vec)
+                out[f"cos_{name}"].append(_cosine(dp, expected).mean())
+                out[f"lab_cos_{name}"].append(_cosine(dp, dp0).mean())
+                # Which output gains most: the one first aimed at (lab frame), or the one the painted arrow points to now?
+                out[f"target_share_{name}"].append((dp.argmax(dim=-1) == target).double().mean())
+                out[f"arrow_share_{name}"].append((dp.argmax(dim=-1) == perm[g][:, target]).double().mean())
             out["quad_projected"].append(_quad(f, u_proj).log().mean())
             out["accuracy"].append((model.logits(h).argmax(dim=-1) == state).double().mean())
             if t < horizon:
@@ -159,14 +170,21 @@ def predicted_slope(q_eigs: torch.Tensor, n_dir: int = 64, seed: int = 0) -> flo
 @torch.no_grad()
 def two_paths(model, task: tasks.Task, basis: torch.Tensor, fbar: torch.Tensor, min_between: float, n: int = 64,
               burn: int = 12, seed: int = 0, target: int = 0) -> dict:
-    """Carry one steering vector from +z back to +z along three loops that differ by a rotation about z.
+    """Carry one steering vector from +z back to +z along four loops that differ by a rotation about z.
 
-    The loops apply 0, 1 and 2 quarter turns about the marked axis. Where the
-    property holds the three transported vectors have the same KL and push toward
-    +x, +y and -x respectively: holonomy, not error.
+    The loops apply 0, 1, 2 and 3 quarter turns about the marked axis. Where the
+    property holds the transported vectors have the same KL and push toward
+    +x, +y, -x and -y respectively: holonomy, not error. The last loop is made of
+    turns about x and y only, so its twist is not a turn about the marked axis in disguise.
+
+    "Return gap" is how far the hidden state is from where it started: in the part the readout sees
+    (mean Fisher norm, over the distance between neighbouring states) and in all coordinates
+    (Euclidean, over the norm of the state).
     """
-    loops = {"x then x^-1 (no turn)": [0, 1], "z (quarter turn)": [4], "z z (half turn)": [4, 4]}
-    expected = {"x then x^-1 (no turn)": 0, "z (quarter turn)": 2, "z z (half turn)": 1}
+    loops = {"x then x^-1 (no turn)": [0, 1], "z (quarter turn)": [4], "z z (half turn)": [4, 4],
+             "x, y, x^-1 (three-quarter turn, no z)": [0, 2, 1]}
+    expected = {"x then x^-1 (no turn)": 0, "z (quarter turn)": 2, "z z (half turn)": 1,
+                "x, y, x^-1 (three-quarter turn, no z)": 3}
     with model.cached():
         generator = torch.Generator().manual_seed(seed)
         tokens, states = tasks.sample(task, 12 * n, burn, generator)
@@ -190,6 +208,7 @@ def two_paths(model, task: tasks.Task, basis: torch.Tensor, fbar: torch.Tensor, 
                 "expected": tasks_output_name(expected[name]),
                 "share_pushing_toward_expected": float((dp.argmax(dim=-1) == expected[name]).double().mean()),
                 "return_gap_over_between_state_distance": float(gap.median()),
+                "return_gap_all_coordinates_over_norm": float(((h - h0).norm(dim=1) / h0.norm(dim=1)).median()),
             }
     return out
 

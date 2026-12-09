@@ -18,11 +18,11 @@ The plan's hypothesis, written down with its thresholds before the runs, was tha
 
 Ranges are over five seeds (and over seven penalty strengths for the penalised row).
 
-- **Where it holds, it pays off.** In the orthogonal networks a steering vector pushed through the Jacobians keeps its KL effect and its direction for 50 tokens, while the same vector applied unchanged does not keep its direction (cosine 0.35).
+- **Where it holds, it pays off.** In the orthogonal networks a steering vector pushed through the Jacobians keeps its KL effect and its direction for 50 tokens, while the same vector applied unchanged keeps pushing toward the output it was first aimed at and so parts from what the network is tracking (cosine 0.35 with the turned original).
 - **The tanh network approaches isometry only by becoming linear.** The penalty moves it into tanh's linear regime (mean slope 0.89–0.95 against 0.17–0.28) with a readout norm 1.9–4.2× larger. With the readout norm capped, δ stays at 0.134 or above.
 - **Lower δ costs robustness in the tanh network.** At the strongest penalties the models keep 99.7–100% accuracy at the training length of 24 tokens and fall to 16–48% at 200 tokens with no noise.
 - **A per-step defect is not enough.** In the penalised tanh models the measured Fisher pull-back predicts steering decay inside the training length and not beyond it, partly because the Fisher metric has rank 5 in 32 dimensions and vectors return from directions the readout cannot see.
-- **Holonomy is there either way.** One vector carried round loops with 0, 1 and 2 quarter turns pushes toward +x, +y and −x in 24 of 25 models.
+- **Holonomy is there either way.** One vector carried round loops with 0, 1, 2 and 3 quarter turns pushes toward +x, +y, −x and −y in 24 of 25 models.
 
 ![δ falls as the fit becomes exact](results/m2_6000steps/delta_vs_excess_loss.png)
 
@@ -37,7 +37,7 @@ Ranges are over five seeds (and over seven penalty strengths for the penalised r
 `interactive/index.html` is the write-up as one self-contained page, with four figures that run the trained networks in the browser. Open it from a local clone; nothing is fetched. Each figure also exists on its own:
 
 - `interactive/carry.html`: turn the cube and compare a steering vector carried by the network's Jacobians with the same vector left unchanged, in four networks.
-- `interactive/loops.html`: carry one vector round three loops that return to the same state, and see where it points when it gets back.
+- `interactive/loops.html`: carry one vector round four loops that return to the same answer, and see where it points when it gets back.
 - `interactive/runs.html`: all 80 runs of the tanh sweep, by isometry defect against noise tolerance, long-run accuracy, linearity and readout size.
 - `interactive/plateau.html`: the defect against how exact the fit is, through training of the rotation-constrained network.
 
@@ -87,7 +87,7 @@ src/ctxtransport/
 scripts/         one entry point per milestone, plus the build and check for the interactive figures
 interactive/     the essay page and the interactive figures, their source and data
 blog/post.md     the text of the essay
-tests/           58 tests; the hand-built models give known answers
+tests/           59 tests; the hand-built models give known answers
 results/         metrics, figures and verdicts for each milestone
 ```
 

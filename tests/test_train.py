@@ -30,6 +30,27 @@ def test_base_stage_solves_the_task_and_penalty_lowers_the_defect_under_a_readou
     assert max(row["readout_norm"] for row in plog) <= cap * (1 + 1e-9)
 
 
+def test_three_dimensional_solution_cannot_fit_smoothed_labels():
+    """Why training first sits on a plateau: the best 3-dimensional solution is 0.043 nats above the floor.
+
+    In three dimensions the logits at a state are (a, 0, 0, 0, 0, -a): the answer, four side faces, the opposite
+    face. Label smoothing asks for equal probability on all five wrong answers, which needs the opposite face
+    level with the sides.
+    """
+    import math
+
+    from scipy.optimize import minimize_scalar
+
+    on, off = 0.9 + 0.1 / 6, 0.1 / 6
+
+    def loss(a):
+        log_z = math.log(math.exp(a) + 4 + math.exp(-a))
+        return -(on * (a - log_z) + 4 * off * (0 - log_z) + off * (-a - log_z))
+
+    best = minimize_scalar(loss, bounds=(0, 20), method="bounded")
+    assert abs(best.fun - train.optimal_loss(0.1) - 0.0434) < 2e-4
+
+
 def test_penalty_stage_at_zero_strength_is_plain_training():
     cfg = _small(lam=0.0)
     model, _ = train.train_base(cfg)

@@ -7,6 +7,7 @@
     { name: "Turn about x, then turn back", tokens: [0, 1] },
     { name: "One quarter turn about z", tokens: [4] },
     { name: "Two quarter turns about z", tokens: [4, 4] },
+    { name: "Turn about x, then y, then back about x", tokens: [0, 2, 1] },
   ];
   // The page opens a few turns into a walk, so the difference between the two vectors is visible before any click.
   const OPENING = [4, 0, 3, 4];
@@ -32,10 +33,10 @@
   CT.mountSteering = function (root, DATA, opts = {}) {
     const loops = opts.mode === "loops";
     const q = scaffold(root, opts.heading || "h1",
-      loops ? "Three ways home, three different vectors" : "Carry a steering vector, or keep it fixed",
+      loops ? "Four ways home, four different vectors" : "Carry a steering vector, or keep it fixed",
       loops
-        ? "Each route turns the cube and brings the marked face back to where it started. The network ends in the same state every time, but the carried vector does not come back the same. Press a route to watch it."
-        : "Turn the cube. A steering vector was fitted at the start, aimed at +x. One copy is pushed through the network's own Jacobians as it reads each turn; the other is left alone. The bars show what each copy does to the network's output.",
+        ? "Each route turns the cube and brings the marked face back to where it started. As far as its readout can tell, the network ends in the same state every time, but the carried vector does not come back the same. The last route never turns the cube about the marked face's own axis. Press a route to watch it."
+        : "Turn the cube. An arrow painted on the marked face starts out pointing at +x, and a steering vector was fitted there, aimed at +x. One copy is pushed through the network's own Jacobians as it reads each turn; the other is left alone. The bars show what each copy does to the network's output: one follows the arrow, the other keeps its first aim.",
       `<div class="row tabs" data-el="tabs" role="group" aria-label="Network"></div>
        <p class="blurb" data-el="blurb"></p>
        <div class="grid">
@@ -70,7 +71,7 @@
     const models = DATA.models.map((m) => new CT.Model(m));
     let current = Math.max(0, models.findIndex((m) => m.key === "orthogonal"));
     let walk, busy = false;
-    const loopResults = [null, null, null];
+    const loopResults = ROUTES.map(() => null);
 
     // cube
     const size = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--cube")) || 112;
@@ -183,13 +184,21 @@
     function ticks(id, hit) {
       q(id + "-ticks").innerHTML = NAMES.map((n, i) => `<span class="${i === hit ? "hit" : ""}">${n}</span>`).join("");
     }
-    function vectorFact(id, m, shouldPush) {
-      const gone = m.strength < 1e-6;
+    // The carried copy is judged against the painted arrow; the unchanged copy against the output it was first aimed at.
+    function vectorFact(id, m, now) {
+      const gone = m.strength < 1e-6, arrow = now.shouldPush, aim = now.target;
       bars(id, m.dp, true, gone);
       ticks(id, gone ? -1 : m.pushes);
-      const verdict = gone ? `<span class="miss">Its effect has all but vanished.</span>`
-        : m.pushes === shouldPush ? `<span class="ok">Pushes toward ${NAMES[m.pushes]}, where the painted arrow points.</span>`
-          : `<span class="miss">Pushes toward ${NAMES[m.pushes]}. The painted arrow points to ${NAMES[shouldPush]}.</span>`;
+      let verdict;
+      if (gone) verdict = `<span class="miss">Its effect has all but vanished.</span>`;
+      else if (id === "c") {
+        verdict = m.pushes === arrow ? `<span class="ok">Pushes toward ${NAMES[m.pushes]}, where the painted arrow points.</span>`
+          : `<span class="miss">Pushes toward ${NAMES[m.pushes]}. The painted arrow points to ${NAMES[arrow]}.</span>`;
+      } else {
+        const where = arrow === aim ? "The painted arrow points there too." : `The painted arrow now points to ${NAMES[arrow]}.`;
+        verdict = m.pushes === aim ? `<span class="aim">Still pushes toward ${NAMES[aim]}, its first aim.</span> ${where}`
+          : `<span class="aim">Its largest effect is now on ${NAMES[m.pushes]}; it was aimed at ${NAMES[aim]}.</span> ${where}`;
+      }
       q(id + "-fact").innerHTML = `${verdict}<br>Strength <b>${percent(m.strength)}</b> of when it was fitted. Agreement with the original effect, turned with the cube: <b>${m.match.toFixed(2)}</b>.`;
     }
     function trace() {
@@ -228,8 +237,8 @@
       ticks("p", now.says);
       q("p-fact").innerHTML = now.says === now.answer ? `It says <b>${NAMES[now.says]}</b>, which is where the marked face points.`
         : `<span class="miss">It says ${NAMES[now.says]}, but the marked face points ${NAMES[now.answer]}.</span>`;
-      vectorFact("c", now.carried, now.shouldPush);
-      vectorFact("u", now.unchanged, now.shouldPush);
+      vectorFact("c", now.carried, now);
+      vectorFact("u", now.unchanged, now);
       trace();
       const home = now.answer === DATA.task.start && walk.sinceFit > 0;
       q("status").textContent = `${walk.sinceFit} token${walk.sinceFit === 1 ? "" : "s"} since the vector was fitted.` +

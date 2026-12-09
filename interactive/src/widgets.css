@@ -99,6 +99,7 @@ body { margin: 0; padding: clamp(24px, 4vw, 48px); }
 .ct .fact b { font-size: var(--base); }
 .ct .ok { color: var(--carried-ink); font-weight: 650; }
 .ct .miss { color: var(--bad-ink); font-weight: 650; }
+.ct .aim { color: var(--unchanged-ink); font-weight: 650; }
 .ct .trace .c { stroke: var(--carried); fill: none; stroke-width: 2.5; }
 .ct .trace .u { stroke: var(--unchanged); fill: none; stroke-width: 2.5; stroke-dasharray: 6 4; }
 .ct .trace .cl { fill: var(--carried-ink); font-weight: 650; }

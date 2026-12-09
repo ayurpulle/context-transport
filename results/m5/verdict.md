@@ -50,27 +50,64 @@ Slopes are per token, of mean log KL of the transported vector, fitted over 50 t
 - **Fails**: half-life within a factor 2 of the prediction, where both are defined (10 of 25 models)
 - **Holds**: slope separates the low-δ free models from the no-penalty models
 
-## Two paths to the same state
+## Two frames: the output first aimed at, and the arrow painted on the cube
 
-One vector fitted at +z toward +x, carried round three loops that return to +z. Medians over 64 base states. In 24 of 25 models all three loops push toward the expected output; the exceptions: tanh, no penalty, seed 1.
+The vector is fitted toward +x. Picture an arrow painted on the marked face pointing at +x; it turns with the cube. Shares are of (walk, step) pairs over 256 walks of 50 tokens: how often the output that gains most is +x, and how often it is the output the arrow points to now. Cosines are of the change in output probabilities with the original change, unturned (lab frame) or turned with the cube (the 'cosine, transported / fixed' columns above).
 
-| models | seed | loop | KL / original | pushes toward | expected | share pushing as expected | return gap / between-state distance |
-|---|---|---|---|---|---|---|---|
-| orthogonal (M2, 6,000 steps) | 0 | x then x^-1 (no turn) | 1.000 | +x | +x | 1.00 | 0.000 |
-| orthogonal (M2, 6,000 steps) | 0 | z (quarter turn) | 1.000 | +y | +y | 1.00 | 0.000 |
-| orthogonal (M2, 6,000 steps) | 0 | z z (half turn) | 1.000 | -x | -x | 1.00 | 0.000 |
-| tanh, no penalty | 0 | x then x^-1 (no turn) | 0.079 | +x | +x | 1.00 | 0.000 |
-| tanh, no penalty | 0 | z (quarter turn) | 0.257 | +y | +y | 1.00 | 0.000 |
-| tanh, no penalty | 0 | z z (half turn) | 0.063 | -x | -x | 1.00 | 0.000 |
-| tanh, lowest δ, free readout (λ = 10) | 0 | x then x^-1 (no turn) | 0.820 | +x | +x | 1.00 | 0.008 |
-| tanh, lowest δ, free readout (λ = 10) | 0 | z (quarter turn) | 0.936 | +y | +y | 1.00 | 0.030 |
-| tanh, lowest δ, free readout (λ = 10) | 0 | z z (half turn) | 0.912 | -x | -x | 1.00 | 0.031 |
-| tanh, lowest δ, capped readout (λ = 10) | 0 | x then x^-1 (no turn) | 0.768 | +x | +x | 1.00 | 0.019 |
-| tanh, lowest δ, capped readout (λ = 10) | 0 | z (quarter turn) | 0.879 | +y | +y | 1.00 | 0.048 |
-| tanh, lowest δ, capped readout (λ = 10) | 0 | z z (half turn) | 0.814 | -x | -x | 1.00 | 0.047 |
-| tanh, lowest δ with every seed accurate at 200 steps (free, λ = 0.03) | 0 | x then x^-1 (no turn) | 0.808 | +x | +x | 1.00 | 0.004 |
-| tanh, lowest δ with every seed accurate at 200 steps (free, λ = 0.03) | 0 | z (quarter turn) | 0.893 | +y | +y | 1.00 | 0.009 |
-| tanh, lowest δ with every seed accurate at 200 steps (free, λ = 0.03) | 0 | z z (half turn) | 0.874 | -x | -x | 1.00 | 0.009 |
+| models | seed | unchanged: share toward +x | unchanged: lowest share at any step | unchanged: share toward the arrow | carried: share toward the arrow | carried: share toward +x | lab-frame cosine, unchanged | lab-frame cosine, carried |
+|---|---|---|---|---|---|---|---|---|
+| orthogonal (M2, 6,000 steps) | 0 | 1.000 | 1.000 | 0.169 | 1.000 | 0.169 | 0.671 | 0.009 |
+| orthogonal (M2, 6,000 steps) | 1 | 1.000 | 1.000 | 0.169 | 1.000 | 0.169 | 0.671 | 0.009 |
+| orthogonal (M2, 6,000 steps) | 2 | 1.000 | 1.000 | 0.169 | 1.000 | 0.169 | 0.670 | 0.009 |
+| orthogonal (M2, 6,000 steps) | 3 | 1.000 | 1.000 | 0.169 | 1.000 | 0.169 | 0.671 | 0.009 |
+| orthogonal (M2, 6,000 steps) | 4 | 1.000 | 1.000 | 0.169 | 1.000 | 0.169 | 0.671 | 0.009 |
+| tanh, no penalty | 0 | 1.000 | 1.000 | 0.169 | 0.421 | 0.176 | 0.670 | 0.041 |
+| tanh, no penalty | 1 | 1.000 | 1.000 | 0.169 | 0.263 | 0.137 | 0.671 | -0.004 |
+| tanh, no penalty | 2 | 1.000 | 1.000 | 0.169 | 0.512 | 0.169 | 0.671 | 0.014 |
+| tanh, no penalty | 3 | 1.000 | 1.000 | 0.169 | 0.450 | 0.210 | 0.671 | 0.010 |
+| tanh, no penalty | 4 | 1.000 | 1.000 | 0.169 | 0.417 | 0.191 | 0.671 | -0.002 |
+| tanh, lowest δ, free readout (λ = 10) | 0 | 1.000 | 1.000 | 0.169 | 0.378 | 0.171 | 0.687 | 0.004 |
+| tanh, lowest δ, free readout (λ = 10) | 1 | 1.000 | 1.000 | 0.169 | 0.266 | 0.172 | 0.715 | 0.010 |
+| tanh, lowest δ, free readout (λ = 10) | 2 | 1.000 | 1.000 | 0.169 | 0.295 | 0.172 | 0.729 | 0.010 |
+| tanh, lowest δ, free readout (λ = 10) | 3 | 1.000 | 1.000 | 0.169 | 0.342 | 0.169 | 0.697 | 0.004 |
+| tanh, lowest δ, free readout (λ = 10) | 4 | 1.000 | 1.000 | 0.169 | 0.348 | 0.173 | 0.736 | 0.009 |
+| tanh, lowest δ, capped readout (λ = 10) | 0 | 1.000 | 1.000 | 0.169 | 0.266 | 0.167 | 0.844 | -0.000 |
+| tanh, lowest δ, capped readout (λ = 10) | 1 | 1.000 | 1.000 | 0.169 | 0.252 | 0.170 | 0.742 | 0.003 |
+| tanh, lowest δ, capped readout (λ = 10) | 2 | 1.000 | 1.000 | 0.169 | 0.257 | 0.163 | 0.838 | -0.000 |
+| tanh, lowest δ, capped readout (λ = 10) | 3 | 1.000 | 1.000 | 0.169 | 0.233 | 0.165 | 0.847 | -0.000 |
+| tanh, lowest δ, capped readout (λ = 10) | 4 | 1.000 | 1.000 | 0.169 | 0.255 | 0.165 | 0.811 | 0.009 |
+| tanh, lowest δ with every seed accurate at 200 steps (free, λ = 0.03) | 0 | 1.000 | 1.000 | 0.169 | 0.480 | 0.168 | 0.670 | 0.001 |
+| tanh, lowest δ with every seed accurate at 200 steps (free, λ = 0.03) | 1 | 1.000 | 1.000 | 0.169 | 0.693 | 0.176 | 0.669 | 0.007 |
+| tanh, lowest δ with every seed accurate at 200 steps (free, λ = 0.03) | 2 | 1.000 | 1.000 | 0.169 | 0.470 | 0.180 | 0.676 | 0.020 |
+| tanh, lowest δ with every seed accurate at 200 steps (free, λ = 0.03) | 3 | 1.000 | 1.000 | 0.169 | 0.528 | 0.176 | 0.675 | 0.010 |
+| tanh, lowest δ with every seed accurate at 200 steps (free, λ = 0.03) | 4 | 1.000 | 1.000 | 0.169 | 0.448 | 0.167 | 0.673 | 0.004 |
+
+## Four paths to the same state
+
+One vector fitted at +z toward +x, carried round four loops that return to +z. Medians over 64 base states. In 24 of 25 models all four loops push toward the expected output; the exceptions: tanh, no penalty, seed 1.
+
+| models | seed | loop | KL / original | pushes toward | expected | share pushing as expected | return gap, visible part / between-state distance | return gap, all coordinates / norm of state |
+|---|---|---|---|---|---|---|---|---|
+| orthogonal (M2, 6,000 steps) | 0 | x then x^-1 (no turn) | 1.000 | +x | +x | 1.00 | 0.000 | 0.000 |
+| orthogonal (M2, 6,000 steps) | 0 | z (quarter turn) | 1.000 | +y | +y | 1.00 | 0.000 | 0.000 |
+| orthogonal (M2, 6,000 steps) | 0 | z z (half turn) | 1.000 | -x | -x | 1.00 | 0.000 | 0.000 |
+| orthogonal (M2, 6,000 steps) | 0 | x, y, x^-1 (three-quarter turn, no z) | 1.000 | -y | -y | 1.00 | 0.000 | 0.000 |
+| tanh, no penalty | 0 | x then x^-1 (no turn) | 0.079 | +x | +x | 1.00 | 0.000 | 0.034 |
+| tanh, no penalty | 0 | z (quarter turn) | 0.257 | +y | +y | 1.00 | 0.000 | 0.048 |
+| tanh, no penalty | 0 | z z (half turn) | 0.063 | -x | -x | 1.00 | 0.000 | 0.048 |
+| tanh, no penalty | 0 | x, y, x^-1 (three-quarter turn, no z) | 0.015 | -y | -y | 1.00 | 0.000 | 0.035 |
+| tanh, lowest δ, free readout (λ = 10) | 0 | x then x^-1 (no turn) | 0.820 | +x | +x | 1.00 | 0.008 | 0.022 |
+| tanh, lowest δ, free readout (λ = 10) | 0 | z (quarter turn) | 0.936 | +y | +y | 1.00 | 0.030 | 0.072 |
+| tanh, lowest δ, free readout (λ = 10) | 0 | z z (half turn) | 0.912 | -x | -x | 1.00 | 0.031 | 0.067 |
+| tanh, lowest δ, free readout (λ = 10) | 0 | x, y, x^-1 (three-quarter turn, no z) | 0.762 | -y | -y | 1.00 | 0.030 | 0.057 |
+| tanh, lowest δ, capped readout (λ = 10) | 0 | x then x^-1 (no turn) | 0.768 | +x | +x | 1.00 | 0.019 | 0.054 |
+| tanh, lowest δ, capped readout (λ = 10) | 0 | z (quarter turn) | 0.879 | +y | +y | 1.00 | 0.048 | 0.089 |
+| tanh, lowest δ, capped readout (λ = 10) | 0 | z z (half turn) | 0.814 | -x | -x | 1.00 | 0.047 | 0.088 |
+| tanh, lowest δ, capped readout (λ = 10) | 0 | x, y, x^-1 (three-quarter turn, no z) | 0.944 | -y | -y | 1.00 | 0.048 | 0.096 |
+| tanh, lowest δ with every seed accurate at 200 steps (free, λ = 0.03) | 0 | x then x^-1 (no turn) | 0.808 | +x | +x | 1.00 | 0.004 | 0.036 |
+| tanh, lowest δ with every seed accurate at 200 steps (free, λ = 0.03) | 0 | z (quarter turn) | 0.893 | +y | +y | 1.00 | 0.009 | 0.041 |
+| tanh, lowest δ with every seed accurate at 200 steps (free, λ = 0.03) | 0 | z z (half turn) | 0.874 | -x | -x | 1.00 | 0.009 | 0.033 |
+| tanh, lowest δ with every seed accurate at 200 steps (free, λ = 0.03) | 0 | x, y, x^-1 (three-quarter turn, no z) | 0.739 | -y | -y | 1.00 | 0.010 | 0.036 |
 
 ## Diagnostics (added after the first run; not part of the frozen criteria)
 

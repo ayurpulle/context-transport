@@ -82,6 +82,14 @@ def measure(path: Path) -> dict:
         "cos_transported_first_12": float(np.mean(run["cos_transported"][1:WITHIN + 1])),
         "accuracy_at_walk_step": {str(t): run["accuracy"][t] for t in (0, WITHIN, 25, 50)},
         "quadratic_ratio_at_a_tenth": run["quadratic_ratio_at_a_tenth"],
+        # Two frames (added 9 Dec): does each vector push toward where it was first aimed, or where the painted arrow is now?
+        "target_share_fixed": float(np.mean(run["target_share_fixed"][1:])),
+        "target_share_fixed_min": float(np.min(run["target_share_fixed"][1:])),
+        "arrow_share_fixed": float(np.mean(run["arrow_share_fixed"][1:])),
+        "arrow_share_transported": float(np.mean(run["arrow_share_transported"][1:])),
+        "target_share_transported": float(np.mean(run["target_share_transported"][1:])),
+        "lab_cos_fixed": float(np.mean(run["lab_cos_fixed"][1:])),
+        "lab_cos_transported": float(np.mean(run["lab_cos_transported"][1:])),
         "cos_transported": float(np.mean(run["cos_transported"][1:])),
         "cos_fixed": float(np.mean(run["cos_fixed"][1:])),
         "fixed_kl_range_factor": math.exp(max(run["quad_fixed"]) - min(run["quad_fixed"])),
@@ -160,17 +168,29 @@ def verdict(results: dict, labels: dict) -> dict:
 
     as_expected = lambda r: all(v["pushes_toward"] == v["expected"] for v in r["two_paths"].values())
     exceptions = [f"{labels[name]}, seed {s}" for name, runs in results.items() for s, r in zip(SEEDS, runs) if not as_expected(r)]
-    lines += ["", "## Two paths to the same state", "",
-              "One vector fitted at +z toward +x, carried round three loops that return to +z. Medians over 64 base states. "
-              f"In {len(every) - len(exceptions)} of {len(every)} models all three loops push toward the expected output"
+    lines += ["", "## Two frames: the output first aimed at, and the arrow painted on the cube", "",
+              "The vector is fitted toward +x. Picture an arrow painted on the marked face pointing at +x; it turns with the cube. "
+              "Shares are of (walk, step) pairs over 256 walks of 50 tokens: how often the output that gains most is +x, and how often "
+              "it is the output the arrow points to now. Cosines are of the change in output probabilities with the original change, "
+              "unturned (lab frame) or turned with the cube (the 'cosine, transported / fixed' columns above).", "",
+              "| models | seed | unchanged: share toward +x | unchanged: lowest share at any step | unchanged: share toward the arrow | carried: share toward the arrow | carried: share toward +x | lab-frame cosine, unchanged | lab-frame cosine, carried |",
+              "|---|---|---|---|---|---|---|---|---|"]
+    for name, runs in results.items():
+        for s, r in zip(SEEDS, runs):
+            lines.append(f"| {labels[name]} | {s} | {r['target_share_fixed']:.3f} | {r['target_share_fixed_min']:.3f} | {r['arrow_share_fixed']:.3f} | "
+                         f"{r['arrow_share_transported']:.3f} | {r['target_share_transported']:.3f} | {r['lab_cos_fixed']:.3f} | {r['lab_cos_transported']:.3f} |")
+    lines += ["", "## Four paths to the same state", "",
+              "One vector fitted at +z toward +x, carried round four loops that return to +z. Medians over 64 base states. "
+              f"In {len(every) - len(exceptions)} of {len(every)} models all four loops push toward the expected output"
               + (f"; the exceptions: {'; '.join(exceptions)}." if exceptions else "."), "",
-              "| models | seed | loop | KL / original | pushes toward | expected | share pushing as expected | return gap / between-state distance |",
-              "|---|---|---|---|---|---|---|---|"]
+              "| models | seed | loop | KL / original | pushes toward | expected | share pushing as expected | return gap, visible part / between-state distance | return gap, all coordinates / norm of state |",
+              "|---|---|---|---|---|---|---|---|---|"]
     for name, runs in results.items():
         r = runs[0]
         for loop, v in r["two_paths"].items():
             lines.append(f"| {labels[name]} | 0 | {loop} | {v['kl_ratio_to_original']:.3f} | {v['pushes_toward']} | {v['expected']} | "
-                         f"{v['share_pushing_toward_expected']:.2f} | {v['return_gap_over_between_state_distance']:.3f} |")
+                         f"{v['share_pushing_toward_expected']:.2f} | {v['return_gap_over_between_state_distance']:.3f} | "
+                         f"{v['return_gap_all_coordinates_over_norm']:.3f} |")
     lines += ["", "## Diagnostics (added after the first run; not part of the frozen criteria)", "",
               "Models were trained and Q was measured on sequences of 24 tokens. The walk here is 12 tokens of burn-in plus 50, so "
               "only its first 12 steps lie inside the training length. \"Projected\" transport drops, after every step, the part of "
