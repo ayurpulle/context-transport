@@ -53,3 +53,8 @@ def test_two_paths_give_equal_kl_and_rotated_targets():
         assert v["kl_ratio_to_original"] == pytest.approx(1.0, abs=1e-9)
         assert v["share_pushing_toward_expected"] == 1.0
         assert v["return_gap_over_between_state_distance"] < 1e-9
+
+
+def test_large_vector_is_scaled_to_the_target_kl():
+    _, run = _run(HandBuilt.cube(2.0))
+    assert run["kl_large_transported"][0] == pytest.approx(math.log(steering.KL_LARGE), abs=0.05)

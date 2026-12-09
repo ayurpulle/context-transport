@@ -174,9 +174,14 @@ graph LR
 - [x] M2 orthogonal trained organism — 9 Dec 2026. At the planned 3,000 steps 4 of 5 seeds meet every criterion; seed 1 has median δ 0.0502 against the 0.05 threshold (`results/m2/`). At 6,000 steps all 5 pass (`results/m2_6000steps/`). All ten models use 2 ⊕ ρ₃ (r = 5), 100% accuracy at 200 steps.
 - [x] M3 free tanh organism, penalty sweep, cost — 9 Dec 2026. 80 runs; `results/m3/verdict.md`. λ = 0 contracts (holds); free arm reaches δ < 0.05 (fails: lowest median δ 0.060); robustness falls with δ (holds, Spearman 0.81); capped arm lowest δ 0.134.
 - [x] M4 negative control — 9 Dec 2026. All 5 seeds: accuracy 100%, median δ on reset tokens ≥ 0.9999 (`results/m4/summary.json`).
-- [ ] M5 payoff test
+- [x] M5 payoff test — 9 Dec 2026. 25 models in five groups; `results/m5/verdict.md`. Orthogonal models: flat and direction-preserving (holds). No-penalty tanh: fast decay (holds). Penalised tanh models: slope over 50 tokens does not match the slope Q predicts (fails). Quadratic-regime check fails as written.
 
 **Surprises**
+- 9 Dec 2026 (M5): in the penalised tanh models, Q predicts the transported vector's decay only inside the training length. Over the first 12 walk steps the free-arm slopes are −0.046 to −0.069 per token against predictions of −0.046 to −0.071; over all 50 steps the KL turns round and grows (slopes +0.04 to +0.06). Models were trained, and Q measured, on 24 tokens; the walk is 12 + 50.
+- 9 Dec 2026 (M5): part of that growth comes through directions the readout cannot see. Dropping the invisible part of the vector after every step moves the 50-step slopes from +0.04…+0.06 to −0.03…+0.02. The Fisher metric has rank 5 in 32 dimensions, so a per-step isometry on D says nothing about what leaves D and returns later.
+- 9 Dec 2026 (M5): the quadratic-regime check fails for every model as written: KL(2ε)/KL(ε) is 4.12–4.30 at KL ≈ 1e-4 and 4.01–4.03 at a tenth of that vector. The vector points at an output with probability 0.017, so the cubic term is large. The slopes use the quadratic form itself, which this does not affect.
+- 9 Dec 2026 (M5): a vector with Fisher norm √0.6 has an actual KL of about 3 nats, not 0.3, for the same reason. The large vector is now scaled per model so that its actual KL is 0.3 nat.
+- 9 Dec 2026 (M5): holonomy shows in every model, isometric or not: one vector carried round loops with 0, 1 and 2 quarter turns pushes toward +x, +y and −x in all five groups.
 - 9 Dec 2026 (M3): the penalty never brought the tanh organism under δ = 0.05: 0.116 at λ = 0.01 down to 0.064 at λ = 10, and 0.052 in the one 10,000-step run. Every penalised model sits in tanh's near-linear regime (mean tanh′ 0.91–0.94 against 0.22 unpenalised) with a readout norm 3–4× larger. With the readout norm capped, δ stays at 0.13 or above.
 - 9 Dec 2026 (M3): a per-step δ of 0.06–0.1 does not give isometric loops. The median loop orthogonality error is 0.5–0.6 in every penalised model, because the smallest eigenvalue of Q (0.8–0.9) compounds over up to 8 steps.
 - 9 Dec 2026 (M3): at λ ≥ 3 the free-arm models keep 100% accuracy at the training length of 24 and fall to 17–34% at 200 steps with no noise. The orthogonal models (δ near 0) hold 100% at 200 steps, so this is not a consequence of isometry itself.
@@ -205,8 +210,23 @@ graph LR
   - M5's slope band: Ayur chose (9 Dec) to compare each model's slope with the slope its measured Q predicts, within ±0.02, and to require the orthogonal models to be flat within ±0.02. This replaces "within ±0.02 where median δ < 0.05".
 - 9 Dec 2026: M2 was also run at 6,000 steps, as an addition, not a replacement: the 3,000-step verdict stands as a miss on one seed. M5 uses the 6,000-step models.
 - 9 Dec 2026: M3's "some λ" is read as: at some λ, at least 3 of 5 seeds meet every free-arm condition. Fixed before the sweep ran.
+- 9 Dec 2026: M5 reports four diagnostics added after its first run and marked as such: the slope over the first 12 walk steps, the slope with the invisible part of the vector dropped, accuracy along the walk, and the quadratic ratio at a tenth of the small vector. The frozen criteria are judged on the planned quantities.
 - 9 Dec 2026: M5 gains a fifth group, the lowest-δ free-arm penalty strength whose models still hold 99% accuracy at 200 steps (λ = 1). The lowest-δ group proper (λ = 10) fails at long horizons, and M5's trajectories run to 62 tokens.
 - 9 Dec 2026: M3 schedule. The smoke run at λ = 1 with 10,000 penalty steps and a decayed learning rate reached median δ 0.0518, not under 0.05, so by the rule in Risks the sweep uses 3,000 steps.
 
-**Outcome**
-- M1 done.
+**Outcome** (9 Dec 2026)
+
+Against the project verdict rule (M3's free-arm prediction holds, M4 holds, M5's slope separates low-δ from no-penalty models): **not supported as stated**, because M3's free-arm prediction fails. In parts:
+
+- *The property is real and measurable.* The hand-built organisms are exact Fisher isometries with C₄ holonomy, and the orthogonal trained organism learns the same thing (2 ⊕ ρ₃, δ falling as √(excess loss) with no floor). There, transported steering keeps its KL (|slope| ≤ 0.0004 per token over 50 tokens) and its direction (cosine 1.000 against 0.347 for a fixed vector).
+- *A free tanh network does not get there.* Unpenalised it contracts (median δ 0.79–0.85). Penalised, it lowers δ only by moving into tanh's linear regime with a larger readout, and stops at about 0.06; with the readout norm capped it stops at 0.13. No run met δ < 0.05.
+- *The control holds.* On the reset monoid δ is 0.9999 or more on reset tokens for all five seeds.
+- *Lower δ costs robustness.* σ₅₀ is 0.157 for the contracting tanh models, about 0.10 for the orthogonal models, and 0.04–0.07 for penalised tanh models; at λ ≥ 3 those fail at 200 steps with no noise at all.
+- *δ predicts steering decay only partly.* It separates the groups (flat, about −0.05 per token, about −1.5 per token) and matches inside the training length, but not beyond it in the penalised tanh models.
+
+What did not ship: no independent review of the M2–M5 code; one machine, five seeds per cell; the per-loop holonomy tests were never met by a tanh model, so their thresholds were only exercised on the hand-built and orthogonal models.
+
+What follows from the results, none of it started:
+- Define the defect on multi-step transport (or add the return of invisible components to it), since the per-step defect on D misses what M5 found.
+- Train and measure at the horizon the steering test uses, or with a length curriculum, before reading anything into long walks.
+- Give the tanh organism a route to isometry that is not the linear limit (the capped arm shows there is none at this width), or state the result as: isometry in this architecture exists only as a linear limit.

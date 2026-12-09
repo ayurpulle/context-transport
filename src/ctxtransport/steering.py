@@ -15,13 +15,25 @@ import torch
 from . import geometry, tasks
 
 EPS_SMALL = math.sqrt(2e-4)  # KL about 1e-4 nat at the base state
-EPS_LARGE = math.sqrt(0.6)  # KL about 0.3 nat at the base state, in the quadratic approximation
+KL_LARGE = 0.3  # nats at the base state; the scale is found per model, since the quadratic estimate is far off here
 
 
 def _kl_steered(model, h, u):
     """KL(p(h + u) || p(h)) per row."""
     lp, lq = torch.log_softmax(model.logits(h + u), dim=-1), torch.log_softmax(model.logits(h), dim=-1)
     return (lp.exp() * (lp - lq)).sum(dim=-1)
+
+
+def _scale_for_kl(model, h, v, target: float) -> float:
+    """The scale eps at which the mean KL of steering by eps * v equals target, by bisection."""
+    lo, hi = 1e-4, 10.0
+    for _ in range(60):
+        mid = math.sqrt(lo * hi)
+        if float(_kl_steered(model, h, mid * v).mean()) < target:
+            lo = mid
+        else:
+            hi = mid
+    return math.sqrt(lo * hi)
 
 
 def _quad(f, u):
@@ -54,6 +66,12 @@ def steering_run(model, task: tasks.Task, basis: torch.Tensor, n_traj: int = 256
     vector points toward output `target` (+x, a neighbouring face). Returns, per
     step t = 0..horizon, means over trajectories of log KL for both kinds of
     vector at both scales, and the direction check.
+
+    Two diagnostics ride along. "projected" transports the vector but, after
+    every step, drops the part of it the readout cannot see at the new state
+    (the Fisher projection onto D); a difference from plain transport means that
+    part later became visible again. "accuracy" is the unsteered model's
+    accuracy at each step of the walk.
     """
     assert task.is_group
     with model.cached():
@@ -64,14 +82,17 @@ def steering_run(model, task: tasks.Task, basis: torch.Tensor, n_traj: int = 256
         h = model.run(tokens[keep])[:, -1]
         weight = model.readout_weight
         v = _steering_vector(model, basis, h, target)
-        u = v.clone()
+        u, u_proj = v.clone(), v.clone()
+        table, state = torch.as_tensor(task.table), torch.full((n_traj,), task.start, dtype=torch.int64)
         dp0 = torch.einsum("nab,bi,ni->na", geometry.output_cov(model.logits(h)), weight, v)
         ratio = _kl_steered(model, h, 2 * EPS_SMALL * v) / _kl_steered(model, h, EPS_SMALL * v)
+        ratio_tenth = _kl_steered(model, h, 0.2 * EPS_SMALL * v) / _kl_steered(model, h, 0.1 * EPS_SMALL * v)
+        eps_large = _scale_for_kl(model, h, v, KL_LARGE)
         walk = torch.randint(0, task.n_tokens, (n_traj, horizon), generator=generator)
         mul, perm = torch.as_tensor(tasks.LEFT_MUL), torch.as_tensor(tasks.ELEMENT_PERM)
         g = torch.zeros(n_traj, dtype=torch.int64)
         keys = ("quad_transported", "quad_fixed", "kl_small_transported", "kl_small_fixed", "kl_large_transported",
-                "kl_large_fixed", "cos_transported", "cos_fixed")
+                "kl_large_fixed", "cos_transported", "cos_fixed", "quad_projected", "accuracy")
         out = {k: [] for k in keys}
         for t in range(horizon + 1):
             f = geometry.fisher(weight, model.logits(h))
@@ -80,21 +101,30 @@ def steering_run(model, task: tasks.Task, basis: torch.Tensor, n_traj: int = 256
             for name, vec in (("transported", u), ("fixed", v)):
                 out[f"quad_{name}"].append(_quad(f, vec).log().mean())
                 out[f"kl_small_{name}"].append(_kl_steered(model, h, EPS_SMALL * vec).clamp(min=1e-300).log().mean())
-                out[f"kl_large_{name}"].append(_kl_steered(model, h, EPS_LARGE * vec).clamp(min=1e-300).log().mean())
+                out[f"kl_large_{name}"].append(_kl_steered(model, h, eps_large * vec).clamp(min=1e-300).log().mean())
                 out[f"cos_{name}"].append(_cosine(torch.einsum("nab,bi,ni->na", cov, weight, vec), expected).mean())
+            out["quad_projected"].append(_quad(f, u_proj).log().mean())
+            out["accuracy"].append((model.logits(h).argmax(dim=-1) == state).double().mean())
             if t < horizon:
                 tok = walk[:, t]
                 h = model.step(h, tok)
+                state = table[state, tok]
                 u = model.transport(h, tok, u.unsqueeze(-1)).squeeze(-1)
+                u_proj = model.transport(h, tok, u_proj.unsqueeze(-1)).squeeze(-1)
+                f_next = geometry.fisher(weight, model.logits(h))
+                v_next = geometry.whitened_basis(f_next, basis)
+                u_proj = torch.einsum("nir,njr,njk,nk->ni", v_next, v_next, f_next, u_proj)
                 g = mul[tok, g]
     result = {k: [float(x) for x in vals] for k, vals in out.items()}
+    result["eps_large"] = eps_large
     result["quadratic_ratio"] = float(ratio.mean())
+    result["quadratic_ratio_at_a_tenth"] = float(ratio_tenth.mean())
     return result
 
 
-def slope(log_values, start: int = 0) -> float:
-    """Least-squares slope of mean log KL against step."""
-    y = torch.tensor(log_values[start:])
+def slope(log_values, start: int = 0, stop: int | None = None) -> float:
+    """Least-squares slope of mean log KL against step, over steps start..stop-1."""
+    y = torch.tensor(log_values[start:stop])
     x = torch.arange(len(y), dtype=y.dtype)
     x = x - x.mean()
     return float((x * (y - y.mean())).sum() / (x * x).sum())

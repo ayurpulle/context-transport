@@ -26,6 +26,8 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT, CKPT, M3 = ROOT / "results" / "m5", ROOT / "checkpoints", ROOT / "results" / "m3"
 SEEDS = range(5)
 LAMS = (0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0)
+#: Walk steps that stay inside the training length: 12 tokens of burn-in + 12 = 24.
+WITHIN = 12
 
 
 def lowest_delta_lam(arm: str, long_horizon: bool = False) -> float:
@@ -73,6 +75,12 @@ def measure(path: Path) -> dict:
         "slope_fixed": steering.slope(run["quad_fixed"]),
         "slope_transported_large_eps": steering.slope(run["kl_large_transported"]),
         "slope_predicted_from_q": steering.predicted_slope(raw["steps"]["q_eigs"]),
+        # Diagnostics added after the first M5 run (not part of the frozen criteria).
+        "slope_transported_first_12": steering.slope(run["quad_transported"], stop=WITHIN + 1),
+        "slope_projected": steering.slope(run["quad_projected"]),
+        "cos_transported_first_12": float(np.mean(run["cos_transported"][1:WITHIN + 1])),
+        "accuracy_at_walk_step": {str(t): run["accuracy"][t] for t in (0, WITHIN, 25, 50)},
+        "quadratic_ratio_at_a_tenth": run["quadratic_ratio_at_a_tenth"],
         "cos_transported": float(np.mean(run["cos_transported"][1:])),
         "cos_fixed": float(np.mean(run["cos_fixed"][1:])),
         "fixed_kl_range_factor": math.exp(max(run["quad_fixed"]) - min(run["quad_fixed"])),
@@ -88,15 +96,16 @@ def figure(results: dict, labels: dict):
     fig, axes = plt.subplots(2, len(results), figsize=(3.8 * len(results), 6.5), sharex=True)
     for col, (name, runs) in enumerate(results.items()):
         for line, (prefix, title) in enumerate((("kl_small", "small vector (KL ≈ 1e-4 at the base state)"),
-                                                ("kl_large", "large vector (KL ≈ 0.3 nat at the base state)"))):
+                                                ("kl_large", "large vector (KL = 0.3 nat at the base state)"))):
             ax = axes[line, col]
             for i, r in enumerate(runs):
                 c = r["curves"]
                 if prefix == "kl_small":  # the quadratic form does not hit float round-off
                     tr = np.array(c["quad_transported"]) + math.log(steering.EPS_SMALL ** 2)
                     fx = np.array(c["quad_fixed"]) + math.log(steering.EPS_SMALL ** 2)
-                else:
-                    tr, fx = np.array(c["kl_large_transported"]), np.array(c["kl_large_fixed"])
+                else:  # the KL itself; below about 1e-16 it is float round-off
+                    tr = np.maximum(np.array(c["kl_large_transported"]), math.log(1e-16))
+                    fx = np.maximum(np.array(c["kl_large_fixed"]), math.log(1e-16))
                 ax.plot(tr / math.log(10), color="C0", lw=1, label="transported" if i == 0 else None)
                 ax.plot(fx / math.log(10), color="C1", lw=1, ls="--", label="fixed" if i == 0 else None)
             if line == 0:
@@ -149,6 +158,18 @@ def verdict(results: dict, labels: dict) -> dict:
         for loop, v in r["two_paths"].items():
             lines.append(f"| {labels[name]} | 0 | {loop} | {v['kl_ratio_to_original']:.3f} | {v['pushes_toward']} | {v['expected']} | "
                          f"{v['share_pushing_toward_expected']:.2f} | {v['return_gap_over_between_state_distance']:.3f} |")
+    lines += ["", "## Diagnostics (added after the first run; not part of the frozen criteria)", "",
+              "Models were trained and Q was measured on sequences of 24 tokens. The walk here is 12 tokens of burn-in plus 50, so "
+              "only its first 12 steps lie inside the training length. \"Projected\" transport drops, after every step, the part of "
+              "the vector the readout cannot see.", "",
+              "| models | seed | slope Q predicts | slope, first 12 steps | slope, all 50 steps | slope, projected, all 50 | cosine, first 12 steps | accuracy at walk step 12 / 25 / 50 | KL(2ε)/KL(ε) at ε | at ε/10 |",
+              "|---|---|---|---|---|---|---|---|---|---|"]
+    for name, runs in results.items():
+        for s, r in zip(SEEDS, runs):
+            a = r["accuracy_at_walk_step"]
+            lines.append(f"| {labels[name]} | {s} | {r['slope_predicted_from_q']:+.4f} | {r['slope_transported_first_12']:+.4f} | "
+                         f"{r['slope_transported']:+.4f} | {r['slope_projected']:+.4f} | {r['cos_transported_first_12']:.3f} | "
+                         f"{a['12']:.2f} / {a['25']:.2f} / {a['50']:.2f} | {r['quadratic_ratio']:.3f} | {r['quadratic_ratio_at_a_tenth']:.3f} |")
     (OUT / "verdict.md").write_text("\n".join(lines) + "\n")
     return ok
 
