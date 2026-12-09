@@ -74,7 +74,7 @@ The mean holonomy per stabiliser element, H̄_g, is used only to read off the ro
 
 **Training.** d = 32, sequences of length 24, batch 256, Adam, label smoothing 0.1, 3,000 steps at lr 3e-3. Penalty stage: 3,000 more steps at lr 1e-3 with loss + λ·mean δ² over 1,024 sampled (state, token) pairs per batch; B is recomputed every 100 steps and held constant in the gradient; whitening by Cholesky with ridge 1e-9.
 
-**Repository** `~/code/context-transport`, a new local git repo with no GitHub remote *(confirmed by Ayur, 9 Dec)*:
+**Repository** `context-transport` (built at `~/code/context-transport`; since 9 Dec at `~/Documents/context-transport`, with a private GitHub remote at github.com/ayurpulle/context-transport):
 
 ```
 pyproject.toml              uv project: numpy, scipy, torch, matplotlib, pytest
