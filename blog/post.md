@@ -40,7 +40,7 @@ A cube has one face marked. Each token turns the cube a quarter turn about one o
 
 I chose this for two reasons. The turns form a group, so every token can be undone and nothing in the task forces the network to forget. And the answer is less than the cube's full orientation: the cube can spin about the marked face's own axis without the answer changing. That spare freedom, four quarter turns, is what makes routes matter later.
 
-The simplest network that solves the task keeps the marked face's direction as a vector in three dimensions and multiplies it by one rotation matrix per token. For that network I can check everything. There are 6 states and 6 tokens, so 36 transitions, and every one of them preserves the Fisher length of every nudge. That is the property this note is about.
+The simplest network that solves the task keeps the marked face's direction as a vector in three dimensions and multiplies it by one rotation matrix per token. A final layer, the readout, turns that vector into probabilities for the six answers. For that network I can check everything. There are 6 states and 6 tokens, so 36 transitions, and every one of them preserves the Fisher length of every nudge. That is the property this note is about.
 
 This is not automatic. Rotations preserve ordinary length, so the result would be trivial if Fisher length were ordinary length. It is not. With the face pointing up, a nudge along the vertical axis changes the output 1.48 times as much as a nudge of the same size sideways. Lengths are preserved because each rotation turns that lopsided ruler along with the state.
 
@@ -50,7 +50,7 @@ One check made me trust the measurement. I skewed the hand-built dynamics with a
 
 ## Where it works
 
-The first trained organism has 32 hidden units. Each token's transition is constrained to be a rotation, and the readout is free. Nothing told the readout to respect the geometry.
+The first trained organism has 32 hidden units. Each token's transition is constrained to be a rotation. The readout has no constraint: training can set it to anything. Nothing told the readout to respect the geometry.
 
 It learned to. The defect fell as the square root of the excess training loss, across twelve orders of magnitude, with no floor.
 
