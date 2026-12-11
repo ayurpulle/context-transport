@@ -6,6 +6,34 @@ A steering vector that describes what a network is tracking has to be carried to
 
 Ayur Pulle · December 2026 · 15-minute read · [Code and results](https://github.com/ayurpulle/context-transport)
 
+## Motivation and background
+
+A [widely held belief](https://arxiv.org/abs/2311.03658) is that neural networks represent concepts as vectors in high-dimensional spaces. The best known example comes from word embeddings: [observations](https://aclanthology.org/N13-1090/) such as vec(king) − vec(man) + vec(woman) = vec(queen). That is, in this high-dimensional space, taking the activations from king, subtracting the man vector, and adding the woman vector, will give you the vector for queen. The idea is that we can use this to ['steer'](https://arxiv.org/abs/2308.10248) the model towards some concepts more than others. It would be useful, you could imagine, if [adding a 'benevolence' vector](https://arxiv.org/abs/2312.06681) to residual stream activations gave you a purely benevolent model. Unfortunately, it is not that simple.
+
+The first assumption we make when using steering vectors is that space is Euclidean. Adding the same vectors everywhere treats the space of concepts like a flat sheet of paper. These assume Euclidean metrics, but, in my opinion, there is no a priori reason to believe that current or future models necessarily use Euclidean representations. Thus, we turn our attention to non-Euclidean geometry.
+
+I will keep this as a relatively high-level overview, so I will not go into the weeds of differential geometry unless necessary, but as a primer, imagine yourself at the north pole, with an arrow at your feet pointing you to the equator, along one longitudinal line. You walk to the equator, then turn and walk one quarter of the circumference of the earth at the equator. You then turn to face the north pole again and walk to the north pole. You are back where you started, you have turned, but you have never turned the arrow, and yet when you return to the north pole it is perpendicular to where it was initially. The earth is one of the simplest examples of a non-Euclidean geometry, an (almost) sphere. On curved surfaces, carrying directions from one place to another has rules and can be path dependent, any twists picked up around a loop fall under the study of holonomy. [Sevetlidis and Pavlidis](https://arxiv.org/abs/2601.21653) measured twists of this kind in deep networks, with a carrying rule they built by aligning neighbouring patches of activations.
+
+Ok, you may ask, this is important if you are Santa Claus, but why should interpretability researchers care? If the representation geometry of neural networks can be non-Euclidean, then steering is not as simple as adding vectors, because the *metric* is more complicated. Lengths and directions are measured differently than in flat space. The right ruler is not the one we use, but the Fisher metric.
+
+Two recent papers make parts of this case for language models. [FishBack](https://arxiv.org/abs/2605.17231) shows that how much a nudge to the activations changes the output is governed by the Fisher metric, not by ordinary distance, and uses that to choose steering directions that disturb less. [Steering Vector Fields](https://aclanthology.org/2026.emnlp-main.2353/) shows that the direction that helps a concept changes with the current state, and learns a different direction at every point.
+
+**What this note asks.** Whilst working through the [Nielsen notes on information geometry](https://arxiv.org/abs/1808.08271), I wondered how a neural network carries a concept direction from one context to the next, and whether it does so in a way that preserves the Fisher metric. In the papers above, the rule for moving a direction from one state to another comes from outside the network: it is learned, or built by alignment. A recurrent network already has one. Its state after a token is a function of its state before the token, and the derivative of that function, the Jacobian, says exactly what a small nudge before the token becomes after it. That is a carrying rule the network supplies itself. I have not found work that asks whether this built-in rule preserves the ruler the output cares about. That is the question here.
+
+**Why a toy.** A real language model gives no ground truth for any of this. So I use a model organism: a task small enough that I can write the correct network by hand, know the right answer to every measurement in advance, and then see what trained networks do instead.
+
+The words I use, and their names in geometry:
+
+| In this note | In geometry | Meaning |
+|---|---|---|
+| State | a point | the network's numbers after the tokens so far |
+| Context | none | the tokens read so far; another context gives another state |
+| Nudge, steering vector | tangent vector | a small direction added to the state |
+| Carrying | transport by the Jacobian, a connection | what a nudge before a token becomes after it |
+| Ruler, Fisher length | Fisher metric | how much a nudge changes the output; its square is twice the KL divergence |
+| Defect δ | failure of metric compatibility | 0 if a step preserves Fisher lengths, 1 if it wipes them out |
+| Twist round a loop | holonomy | how a carried nudge differs after a route back to the same answer |
+
 ## The short version
 
 I think "the same feature in a new context" can mean two different things, that the usual way of reusing a direction keeps only one of them, and that the network already contains the other.
@@ -31,34 +59,6 @@ The fourth step is a failed prediction. I wrote down, with thresholds, that a fr
 | Tanh with a penalty on δ | 0.060–0.117 | keeps neither | 0–0.076 |
 
 Everything here is one task, networks with 32 hidden units, and five seeds per setting. Read the numbers as a description of this organism.
-
-## Motivation and background
-
-A [widely held belief](https://arxiv.org/abs/2311.03658) is that neural networks represent concepts as vectors in high-dimensional spaces. The best known example comes from word embeddings: [observations](https://aclanthology.org/N13-1090/) such as vec(king) − vec(man) + vec(woman) = vec(queen). That is, in this high-dimensional space, taking the activations from king, subtracting the man vector, and adding the woman vector, will give you the vector for queen. The idea is that we can use this to ['steer'](https://arxiv.org/abs/2308.10248) the model towards some concepts more than others. It would be useful, you could imagine, if [adding a 'benevolence' vector](https://arxiv.org/abs/2312.06681) to residual stream activations gave you a purely benevolent model. Unfortunately, it is not that simple.
-
-The first assumption we make when using steering vectors is that space is Euclidean. Adding the same vectors everywhere treats the space of concepts like a flat sheet of paper. These assume Euclidean metrics, but, in my opinion, there is no a priori reason to believe that current or future models necessarily use Euclidean representations. Thus, we turn our attention to non-Euclidean geometry.
-
-I will keep this as a relatively high-level overview, so I will not go into the weeds of differential geometry unless necessary, but as a primer, imagine yourself at the north pole, with an arrow at your feet pointing you to the equator, along one longitudinal line. You walk to the equator, then turn and walk one quarter of the circumference of the earth at the equator. You then turn to face the north pole again and walk to the north pole. You are back where you started, you have turned, but you have never turned the arrow, and yet when you return to the north pole it is perpendicular to where it was initially. The earth is one of the simplest examples of a non-Euclidean geometry, an (almost) sphere. On curved surfaces, carrying directions from one place to another has rules and can be path dependent, any twists picked up around a loop fall under the study of holonomy. [Sevetlidis and Pavlidis](https://arxiv.org/abs/2601.21653) measured twists of this kind in deep networks, with a carrying rule they built by aligning neighbouring patches of activations.
-
-Ok, you may ask, this is important if you are Santa Claus, but why should interpretability researchers care? If the representation geometry of neural networks can be non-Euclidean, then steering is not as simple as adding vectors, because the *metric* is more complicated. Lengths and directions are measured differently than in flat space. The right ruler is not the one we use, but the Fisher metric.
-
-Two recent papers make parts of this case for language models. [FishBack](https://arxiv.org/abs/2605.17231) shows that how much a nudge to the activations changes the output is governed by the Fisher metric, not by ordinary distance, and uses that to choose steering directions that disturb less. [Steering Vector Fields](https://aclanthology.org/2026.emnlp-main.2353/) shows that the direction that helps a concept changes with the current state, and learns a different direction at every point.
-
-**What this note asks.** In all of that work, the rule for moving a direction from one state to another comes from outside the network: it is learned, or built by alignment. A recurrent network already has one. Its state after a token is a function of its state before the token, and the derivative of that function, the Jacobian, says exactly what a small nudge before the token becomes after it. That is a carrying rule the network supplies itself. I have not found work that asks whether this built-in rule preserves the ruler the output cares about. That is the question here.
-
-**Why a toy.** A real language model gives no ground truth for any of this. So I use a model organism: a task small enough that I can write the correct network by hand, know the right answer to every measurement in advance, and then see what trained networks do instead.
-
-The words I use, and their names in geometry:
-
-| In this note | In geometry | Meaning |
-|---|---|---|
-| State | a point | the network's numbers after the tokens so far |
-| Context | none | the tokens read so far; another context gives another state |
-| Nudge, steering vector | tangent vector | a small direction added to the state |
-| Carrying | transport by the Jacobian, a connection | what a nudge before a token becomes after it |
-| Ruler, Fisher length | Fisher metric | how much a nudge changes the output; its square is twice the KL divergence |
-| Defect δ | failure of metric compatibility | 0 if a step preserves Fisher lengths, 1 if it wipes them out |
-| Twist round a loop | holonomy | how a carried nudge differs after a route back to the same answer |
 
 ## A cube with one marked face
 
