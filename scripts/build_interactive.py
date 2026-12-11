@@ -6,7 +6,7 @@ Needs the checkpoints from run_m2.py --steps 6000 and run_m3.py. Writes
   interactive/data/*.json      exported weights, the 80 sweep runs, the M2 training curves, and reference
                                values that scripts/check_interactive.mjs compares with the JavaScript
   interactive/index.html       the essay (blog/post.md) with all four figures in place
-  interactive/{carry,loops,runs,plateau}.html   each figure on its own
+  interactive/{carry,loops,runs,plateau,step}.html   each figure on its own
 """
 
 from __future__ import annotations
@@ -138,6 +138,7 @@ def main():
         "loops": ("Four ways home, four different vectors", "mountSteering", '{ mode: "loops" }', payload),
         "runs": ("All 80 training runs of the tanh network", "mountRuns", "{}", runs_payload),
         "plateau": ("Defect against how exact the fit is", "mountPlateau", "{}", {"plateau": plateau}),
+        "step": ("One step inside the network", "mountStep", "{}", payload),
     }
     for name, (title, mount, opts, page_data) in pages.items():
         html = assemble("page.html", {"__TITLE__": title, "__MOUNT__": mount, "__OPTS__": opts}, page_data)

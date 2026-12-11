@@ -34,12 +34,13 @@ Ranges are over five seeds (and over seven penalty strengths for the penalised r
 
 ## The essay and its interactive figures
 
-`interactive/index.html` is the write-up as one self-contained page, with four figures that run the trained networks in the browser. Open it from a local clone; nothing is fetched. Each figure also exists on its own:
+`interactive/index.html` is the write-up as one self-contained page, with five figures that run the trained networks in the browser. Open it from a local clone; nothing is fetched. Each figure also exists on its own:
 
 - `interactive/carry.html`: turn the cube and compare a steering vector carried by the network's Jacobians with the same vector left unchanged, in four networks.
 - `interactive/loops.html`: carry one vector round four loops that return to the same answer, and see where it points when it gets back.
 - `interactive/runs.html`: all 80 runs of the tanh sweep, by isometry defect against noise tolerance, long-run accuracy, linearity and readout size.
 - `interactive/plateau.html`: the defect against how exact the fit is, through training of the rotation-constrained network.
+- `interactive/step.html`: one step of the network's computation, number by number, and what the same step does to a nudge.
 
 The text of the essay is `blog/post.md`. `uv run python scripts/build_interactive.py` rebuilds every page from the checkpoints and that text, and `node scripts/check_interactive.mjs` checks that the JavaScript reproduces the Python implementation (it agrees to 4e-7 over a 40-token walk in each network).
 

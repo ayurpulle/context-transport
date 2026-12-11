@@ -44,7 +44,7 @@ __BODY__
 </script>
 <script>
 const DATA = /*__DATA__*/;
-const MOUNTS = { carry: ["mountSteering", { mode: "carry" }], loops: ["mountSteering", { mode: "loops" }], runs: ["mountRuns", {}], plateau: ["mountPlateau", {}] };
+const MOUNTS = { carry: ["mountSteering", { mode: "carry" }], loops: ["mountSteering", { mode: "loops" }], runs: ["mountRuns", {}], plateau: ["mountPlateau", {}], step: ["mountStep", {}] };
 document.querySelectorAll("[data-figure]").forEach((el) => {
   const [fn, opts] = MOUNTS[el.dataset.figure];
   CT[fn](el, DATA, { ...opts, heading: "h3" });

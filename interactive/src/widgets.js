@@ -249,6 +249,109 @@
     window.addEventListener("resize", trace);
   };
 
+  // ------------------------------------------------------------------ one step, number by number
+  CT.mountStep = function (root, DATA, opts = {}) {
+    const q = scaffold(root, opts.heading || "h1", "One step inside the network",
+      "Pick a network and a turn. Every cell is one number inside the network: blue is positive, orange is negative, and darker is larger. The top row is the network's own computation. The bottom row sends a nudge through the same step.",
+      `<div class="row tabs" data-el="tabs" role="group" aria-label="Network"></div>
+       <p class="blurb" data-el="blurb"></p>
+       <div class="row" data-el="turns" role="group" aria-label="Turn the cube"><span>Turn</span></div>
+       <p class="status" data-el="status" aria-live="polite"></p>
+       <h4>The network reads the turn</h4>
+       <div class="pipe" data-el="main"></div>
+       <h4>A nudge takes the same step</h4>
+       <div class="pipe" data-el="nudge"></div>
+       <p class="note" data-el="note"></p>`);
+    const models = DATA.models.map((m) => new CT.Model(m));
+    let current = Math.max(0, models.findIndex((m) => m.key === (opts.start || "handbuilt")));
+    let walk, lastTok = 0;
+
+    const fmt = (v) => {
+      if (Math.abs(v) < 5e-3) return "0";
+      return (Math.abs(v) >= 10 ? v.toFixed(0) : v.toFixed(2).replace(/\.?0+$/, "")).replace("-", "−");
+    };
+    // A block of cells. kind sets the cell width; values are shaded on the block's own scale.
+    function cells(values, cols, kind, numbers, mode) {
+      const scale = Math.max(...values.map(Math.abs), 1e-12);
+      const body = values.map((v) => {
+        const pct = Math.round(Math.min(1, Math.abs(v) / scale) * 62);
+        const colour = mode === "plain" ? "var(--ink)" : v >= 0 ? "var(--carried)" : "var(--unchanged)";
+        return `<i style="background:color-mix(in srgb, ${colour} ${pct}%, var(--tint))">${numbers ? fmt(v) : ""}</i>`;
+      }).join("");
+      return `<div class="cells ${kind}" style="grid-template-columns:repeat(${cols}, var(--cw))">${body}</div>`;
+    }
+    const block = (caption, inner) => `<div class="blk"><p class="cap">${caption}</p>${inner}</div>`;
+    const op = (text) => `<div class="op">${text}</div>`;
+
+    function show(tok) {
+      const m = models[current], d = m.d, numbers = d <= 5;
+      const before = walk.h.slice(), faceBefore = walk.answer, target = walk.arrow;
+      const nudge = m.fit(before, target);
+      const strengthBefore = m.effect(before, nudge).strength;
+      const summed = m.apply(tok, before);
+      walk.press(tok);
+      lastTok = tok;
+      const after = walk.h, nudgeAfter = m.transport(after, tok, nudge);
+      const kept = m.effect(after, nudgeAfter).strength / strengthBefore;
+      const scores = m.readout(after, true), probs = m.probs(after), says = probs.indexOf(Math.max(...probs));
+
+      const matrix = Array.from({ length: d * d }, (_, i) => m.w[tok * d * d + i]);
+      const readout = Array.from({ length: d * 6 }, (_, i) => m.out_w[(i % 6) * d + Math.floor(i / 6)]); // d rows, one column per answer
+      root.style.setProperty("--n", d);
+      root.classList.toggle("big", numbers);
+
+      let main = block("State before", cells(before, 1, "vec", numbers)) + op("×") + block(`Matrix for ${TURNS[tok]}`, cells(matrix, d, "mat", numbers));
+      if (m.tanh) {
+        const bias = Array.from({ length: d }, (_, i) => m.b[tok * d + i]);
+        main += op("+") + block("Bias", cells(bias, 1, "vec", numbers)) + op("tanh →");
+      } else main += op("=");
+      main += block("State after", cells(after, 1, "vec", numbers)) + op("→");
+      main += `<div class="blk"><p class="cap">Readout weights</p>${cells(readout, 6, "out", numbers)}
+        <p class="cap sub">Scores</p>${cells(scores, 6, "out tall", numbers)}
+        <p class="cap sub">Says</p>
+        <div class="cells out" style="grid-template-columns:repeat(6, var(--cw))">${probs.map((pk) => `<i class="pb"><b style="height:${(pk * 100).toFixed(1)}%"></b></i>`).join("")}</div>
+        <div class="cells out" style="grid-template-columns:repeat(6, var(--cw))">${NAMES.map((n, k) => `<i class="lab${k === says ? " hit" : ""}">${n}</i>`).join("")}</div></div>`;
+      q("main").innerHTML = main;
+
+      let row = block("Nudge before", cells(nudge, 1, "vec", numbers)) + op("× the same matrix");
+      if (m.tanh) row += op("×") + block("Slope of tanh", cells(after.map((x) => 1 - x * x), 1, "vec", numbers, "plain"));
+      row += op("=") + block("Nudge after", cells(nudgeAfter, 1, "vec", numbers));
+      const why = !m.tanh ? "A rotation moves the nudge without shrinking it, and the readout sees it just as strongly afterwards."
+        : kept < 0.9 ? "Each number of the nudge is multiplied by the slope of tanh at that unit. Slopes below 1 shrink it."
+          : "The slopes of tanh are close to 1 here, so little is lost.";
+      row += `<div class="blk txt"><p class="cap">Effect of the nudge on the output</p><p class="big-number">100% → ${percent(kept)}</p><p>${why}</p></div>`;
+      q("nudge").innerHTML = row;
+
+      q("status").innerHTML = `Before the turn the marked face points <b>${NAMES[faceBefore]}</b>. After <b>${TURNS[tok]}</b> it points <b>${NAMES[walk.answer]}</b>, and the network says <b>${NAMES[says]}</b> (${Math.round(probs[says] * 100)}%).`;
+      q("tabs").querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", i === current));
+      q("turns").querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", i === tok));
+      q("blurb").textContent = m.blurb;
+      q("note").textContent = (numbers ? "" : "With 32 units the numbers are too many to print, so only the shading is shown. ") +
+        "Each block is shaded on its own scale. The readout weights have one column per answer; a score is that column, weighted by the state after and added up, plus a small bias that is not drawn. The nudge is a steering vector fitted at the state before the turn; its effect is its squared length in the output Fisher metric, which is twice the KL divergence it causes per unit of scale squared. Press another turn to take the next step from where this one ended.";
+    }
+    function restart() {
+      walk = new CT.Walk(DATA.task, models[current]);
+      show(0);
+    }
+    models.forEach((m, i) => {
+      const b = document.createElement("button");
+      b.textContent = m.label;
+      b.addEventListener("click", () => { current = i; restart(); });
+      q("tabs").appendChild(b);
+    });
+    TURNS.forEach((label, tok) => {
+      const b = document.createElement("button");
+      b.textContent = label;
+      b.addEventListener("click", () => show(tok));
+      q("turns").appendChild(b);
+    });
+    const again = document.createElement("button");
+    again.textContent = "Start again";
+    again.addEventListener("click", restart);
+    q("turns").appendChild(again);
+    restart();
+  };
+
   // ------------------------------------------------------------------ the 80 runs of the tanh sweep
   CT.mountRuns = function (root, DATA, opts = {}) {
     const LAMS = [0, 0.01, 0.03, 0.1, 0.3, 1, 3, 10];
