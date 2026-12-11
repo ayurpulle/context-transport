@@ -112,6 +112,15 @@ My reading, which I have not proven: a tanh unit's slope depends on the state, a
 
 As a control I trained the same network on a task where tokens overwrite the state. There, forgetting is required, and δ on the overwriting tokens was 0.9999 or more in every seed.
 
+The four networks on the cube task, side by side:
+
+| Network | Defect δ (0 = faithful) | Carried vector over 50 tokens | Noise it tolerates |
+|---|---|---|---|
+| Hand-built | 0 | keeps strength, follows the cube | not measured |
+| Rotations, trained | 0.00005–0.034 | keeps strength, follows the cube | 0.098–0.117 |
+| Tanh, trained | 0.79–0.85 | gone within a few tokens | 0.154–0.160 |
+| Tanh with a penalty on δ | 0.060–0.117 | keeps neither | 0–0.076 |
+
 ## What I got wrong
 
 **The hypothesis.** I predicted a free network could reach the property at full accuracy. It approached it only as a linear limit.
