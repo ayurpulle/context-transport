@@ -4,7 +4,7 @@
 
 A steering vector that describes what a network is tracking has to be carried to the next context by the network's own dynamics. In a small recurrent network this can be done exactly, and the carried vector then keeps its effect and its meaning for as long as I measured. A network trained without constraints does not have the property, and I could not train it in.
 
-Ayur Pulle · December 2026 · 15-minute read · [Code and results](https://github.com/ayurpulle/context-transport)
+Ayur Pulle · December 2026 · 13-minute read · [Code and results](https://github.com/ayurpulle/context-transport)
 
 ## Motivation and background
 
@@ -34,39 +34,13 @@ The words I use, and their names in geometry:
 | Defect δ | failure of metric compatibility | 0 if a step preserves Fisher lengths, 1 if it wipes them out |
 | Twist round a loop | holonomy | how a carried nudge differs after a route back to the same answer |
 
-## The short version
-
-I think "the same feature in a new context" can mean two different things, that the usual way of reusing a direction keeps only one of them, and that the network already contains the other.
-
-When we find a direction in activation space, a steering vector or a probe, we normally add the same vector everywhere. That keeps a feature anchored to the output: push toward this answer, whatever else is going on. A feature can instead be anchored to something the network is tracking: push toward wherever that thing now points. For the second kind, adding the same vector everywhere assumes activation space is flat, that the same direction at two different states means the same thing. A recurrent network lets us test this, because it has its own map for moving directions from one state to the next. That map is the Jacobian of its state update. Nudge the state before a token, and the Jacobian says what nudge you have after it.
-
-So I built a small model organism and asked one question. Does the network's own Jacobian carry directions between contexts without changing how much they matter to the output? "How much they matter" has a natural ruler, the Fisher metric: the squared length of a small nudge is twice the KL divergence it causes in the output distribution. If every step preserves that length, a carried steering vector has the same effect everywhere.
-
-The argument has four steps.
-
-1. The property exists. I can build a network by hand in which it holds to floating-point precision, and a network whose transitions are constrained to be rotations learns it from data.
-2. Where it holds, it pays off. A steering vector carried by the Jacobians keeps its strength and stays attached to what the network is tracking for 50 tokens. The same vector applied unchanged keeps pushing toward the output it was first aimed at, and comes apart from the tracked thing five steps in six.
-3. Carrying depends on the route. Take a vector round a loop that brings the network back to the same answer, and it can come back rotated. I saw this in 24 of the 25 trained networks I tested, whether or not they had the property.
-4. An unconstrained network does not have the property, and resisted my attempt to give it one. Left alone, it forgets a nudge within a few tokens. Penalised, it moved toward the property only by making itself nearly linear, and it became fragile on the way.
-
-The fourth step is a failed prediction. I wrote down, with thresholds, that a free network could be trained to carry directions faithfully at full accuracy. In 80 training runs it never did. I think that failure is the most useful part of this note.
-
-| Network | Defect δ (0 = faithful) | Carried vector over 50 tokens | Noise it tolerates |
-|---|---|---|---|
-| Hand-built | 0 | keeps strength, follows the cube | not measured |
-| Rotations, trained | 0.00005–0.034 | keeps strength, follows the cube | 0.098–0.117 |
-| Tanh, trained | 0.79–0.85 | gone within a few tokens | 0.154–0.160 |
-| Tanh with a penalty on δ | 0.060–0.117 | keeps neither | 0–0.076 |
-
-Everything here is one task, networks with 32 hidden units, and five seeds per setting. Read the numbers as a description of this organism.
-
 ## A cube with one marked face
 
 A cube has one face marked. Each token turns the cube a quarter turn about one of three fixed axes, in either direction. After every token the network reports which of six directions the marked face points.
 
 I chose this for two reasons. The turns form a group, so every token can be undone and nothing in the task forces the network to forget. And the answer is less than the cube's full orientation: the cube can spin about the marked face's own axis without the answer changing. That spare freedom, four quarter turns, is what makes routes matter later.
 
-The simplest network that solves the task keeps the marked face's direction as a vector in three dimensions and multiplies it by one rotation matrix per token. For that network I can check everything. There are 6 states and 6 tokens, so 36 transitions, and every one of them preserves the Fisher length of every nudge.
+The simplest network that solves the task keeps the marked face's direction as a vector in three dimensions and multiplies it by one rotation matrix per token. For that network I can check everything. There are 6 states and 6 tokens, so 36 transitions, and every one of them preserves the Fisher length of every nudge. That is the property this note is about.
 
 That is not because the Fisher ruler is the ordinary ruler in disguise. At the middle of the three readout temperatures I tested, it is 1.48 times stiffer along the marked axis than across it, and the rotations carry that lopsidedness with them.
 
@@ -148,7 +122,7 @@ As a control I trained the same network on a task where tokens overwrite the sta
 
 ## What I think this means
 
-This part is speculation.
+This part is speculation. Everything above is one task, networks with 32 hidden units, and five seeds per setting.
 
 Adding the same vector in every context is right for a feature anchored to the output. For a feature anchored to something the model is tracking, it is a bet that activation space is flat. In this organism that bet fails in a way that is easy to miss: the strength looks right and the vector has come apart from the thing it described. When steering is evaluated across contexts, I would check where it pushes relative to what the model is tracking, not only how hard.
 
