@@ -42,7 +42,7 @@ I chose this for two reasons. The turns form a group, so every token can be undo
 
 The simplest network that solves the task keeps the marked face's direction as a vector in three dimensions and multiplies it by one rotation matrix per token. For that network I can check everything. There are 6 states and 6 tokens, so 36 transitions, and every one of them preserves the Fisher length of every nudge. That is the property this note is about.
 
-That is not because the Fisher ruler is the ordinary ruler in disguise. At the middle of the three readout temperatures I tested, it is 1.48 times stiffer along the marked axis than across it, and the rotations carry that lopsidedness with them.
+This is not automatic. Rotations preserve ordinary length, so the result would be trivial if Fisher length were ordinary length. It is not. With the face pointing up, a nudge along the vertical axis changes the output 1.48 times as much as a nudge of the same size sideways. Lengths are preserved because each rotation turns that lopsided ruler along with the state.
 
 I measure the failure to preserve length with one number, the defect δ. It is 0 when every nudge in the directions that separate the six answers keeps its Fisher length across a step, and 1 when the step wipes those directions out.
 
