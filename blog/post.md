@@ -4,7 +4,7 @@
 
 A steering vector that describes what a network is tracking has to be carried to the next context by the network's own dynamics. In a small recurrent network this can be done exactly, and the carried vector then keeps its effect and its meaning for as long as I measured. A network trained without constraints does not have the property, and I could not train it in.
 
-Ayur Pulle · December 2026 · 12-minute read · [Code and results](https://github.com/ayurpulle/context-transport)
+Ayur Pulle · December 2026 · 14-minute read · [Code and results](https://github.com/ayurpulle/context-transport)
 
 ## The short version
 
@@ -31,6 +31,30 @@ The fourth step is a failed prediction. I wrote down, with thresholds, that a fr
 | Tanh with a penalty on δ | 0.060–0.117 | keeps neither | 0–0.076 |
 
 Everything here is one task, networks with 32 hidden units, and five seeds per setting. Read the numbers as a description of this organism.
+
+## Background
+
+**What a steering vector is.** At any moment a network's activity is a list of numbers, its state. A steering vector is a direction in that space of numbers. Add a little of it to the state and the output shifts in a chosen way: more of some concept, or toward some answer. The standard recipes ([activation addition](https://arxiv.org/abs/2308.10248), [contrastive activation addition](https://arxiv.org/abs/2312.06681)) find the vector once, from a few examples, and then add that same vector in every context.
+
+**What that assumes.** Adding the same vector everywhere treats the space of states like a flat sheet of paper, where an arrow can be slid to any spot and still have the same length and point the same way. Two recent papers question each half. [FishBack](https://arxiv.org/abs/2605.17231) is about length: how much a nudge changes the output is not measured by ordinary distance. The right ruler is the Fisher metric, which this note uses too. [Steering Vector Fields](https://aclanthology.org/2026.emnlp-main.2353/) is about direction: the direction that helps a concept changes with the current state, so its authors learn a different direction at every point.
+
+**An arrow on a globe.** Here is why "the same direction somewhere else" can fail to have one answer. Stand at the north pole holding an arrow that points down one line of longitude. Walk to the equator, then a quarter of the way round it, then back up to the pole, never turning the arrow relative to the ground under you. You arrive with the arrow pointing a quarter turn away from where it started. No step turned it. The route did. On a curved surface, carrying a direction from one place to another depends on the path. Geometry has names for the pieces: the rule for carrying is a connection, and the twist picked up round a loop is holonomy. [Sevetlidis and Pavlidis](https://arxiv.org/abs/2601.21653) measured twists of this kind in deep networks, with a carrying rule they built by aligning neighbouring patches of activations.
+
+**What this note asks.** In all of that work, the rule for moving a direction from one state to another comes from outside the network: it is learned, or built by alignment. A recurrent network already has one. Its state after a token is a function of its state before the token, and the derivative of that function, the Jacobian, says exactly what a small nudge before the token becomes after it. That is a carrying rule the network supplies itself. I have not found work that asks whether this built-in rule preserves the ruler the output cares about. That is the question here.
+
+**Why a toy.** A real language model gives no ground truth for any of this. So I use a model organism: a task small enough that I can write the correct network by hand, know the right answer to every measurement in advance, and then see what trained networks do instead.
+
+The words I use, and their names in geometry:
+
+| In this note | In geometry | Meaning |
+|---|---|---|
+| State | a point | the network's numbers after the tokens so far |
+| Context | none | the tokens read so far; another context gives another state |
+| Nudge, steering vector | tangent vector | a small direction added to the state |
+| Carrying | transport by the Jacobian, a connection | what a nudge before a token becomes after it |
+| Ruler, Fisher length | Fisher metric | how much a nudge changes the output; its square is twice the KL divergence |
+| Defect δ | failure of metric compatibility | 0 if a step preserves Fisher lengths, 1 if it wipes them out |
+| Twist round a loop | holonomy | how a carried nudge differs after a route back to the same answer |
 
 ## A cube with one marked face
 
