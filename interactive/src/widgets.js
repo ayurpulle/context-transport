@@ -72,6 +72,7 @@
     let current = Math.max(0, models.findIndex((m) => m.key === "orthogonal"));
     let walk, busy = false;
     const loopResults = ROUTES.map(() => null);
+    let activeRoute = null; // the route last played, highlighted on its button and its table row
 
     // cube
     const size = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--cube")) || 112;
@@ -145,9 +146,9 @@
     if (loops) {
       q("routes").hidden = false;
       q("looptable").hidden = false;
-      q("turns").hidden = true; // the three routes are the whole experiment here
+      q("turns").hidden = true; // the routes are the whole experiment here
       q("tracepanel").hidden = true;
-      ROUTES.forEach((route) => button("routes", route.name, () => { walk.reset(); render(); play(route.tokens); }));
+      ROUTES.forEach((route, i) => button("routes", route.name, () => { activeRoute = i; renderLoops(); walk.reset(); render(); play(route.tokens); }));
     } else {
       button("actions", "10 random turns", () => play(Array.from({ length: 10 }, () => Math.floor(Math.random() * 6))));
       button("actions", "Fit a new vector here", () => { walk.refit(); render(); });
@@ -157,7 +158,8 @@
     function restart(opening) {
       walk = new CT.Walk(DATA.task, models[current]);
       if (loops) {
-        // Run the three routes once, silently, so the table shows the result before any click.
+        // Run every route once, silently, so the table shows the result before any click.
+        activeRoute = null;
         ROUTES.forEach((route, i) => {
           const w = new CT.Walk(DATA.task, models[current]);
           route.tokens.forEach((t) => w.press(t));
@@ -223,8 +225,9 @@
     function renderLoops() {
       const rows = ROUTES.map((route, i) => {
         const r = loopResults[i];
-        return `<tr><td>${route.name}</td><td><b>${r.carried.strength < 1e-6 ? "nothing: the effect has vanished" : NAMES[r.carried.pushes]}</b></td><td>${percent(r.carried.strength)}</td><td>${NAMES[r.says]}</td></tr>`;
+        return `<tr${i === activeRoute ? ' class="sel" aria-current="true"' : ""}><td>${route.name}</td><td><b>${r.carried.strength < 1e-6 ? "nothing: the effect has vanished" : NAMES[r.carried.pushes]}</b></td><td>${percent(r.carried.strength)}</td><td>${NAMES[r.says]}</td></tr>`;
       }).join("");
+      q("routes").querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", i === activeRoute));
       q("looptable").innerHTML = `<h4>The carried vector, back at the start</h4><table class="routes"><thead><tr><th>Route</th><th>Now pushes toward</th><th>Strength</th><th>Network says</th></tr></thead><tbody>${rows}</tbody></table>`;
     }
     function render() {
@@ -241,7 +244,8 @@
       vectorFact("u", now.unchanged, now);
       trace();
       const home = now.answer === DATA.task.start && walk.sinceFit > 0;
-      q("status").textContent = `${walk.sinceFit} token${walk.sinceFit === 1 ? "" : "s"} since the vector was fitted.` +
+      q("status").textContent = (loops && activeRoute !== null ? `Route: ${ROUTES[activeRoute].name}. ` : "") +
+        `${walk.sinceFit} token${walk.sinceFit === 1 ? "" : "s"} since the vector was fitted.` +
         (home ? ` The marked face is back at ${NAMES[DATA.task.start]}.` : "") +
         (walk.steps > 24 ? " The networks were trained on sequences of 24 tokens; this walk is now longer than that." : "");
     }
@@ -259,12 +263,12 @@
        <p class="status" data-el="status" aria-live="polite"></p>
        <h4>The network reads the turn</h4>
        <div class="pipe" data-el="main"></div>
-       <h4>A nudge takes the same step</h4>
+       <h4>A fresh nudge takes this step</h4>
        <div class="pipe" data-el="nudge"></div>
        <p class="note" data-el="note"></p>`);
     const models = DATA.models.map((m) => new CT.Model(m));
     let current = Math.max(0, models.findIndex((m) => m.key === (opts.start || "handbuilt")));
-    let walk, lastTok = 0;
+    let walk;
 
     const fmt = (v) => {
       if (Math.abs(v) < 5e-3) return "0";
@@ -288,9 +292,7 @@
       const before = walk.h.slice(), faceBefore = walk.answer, target = walk.arrow;
       const nudge = m.fit(before, target);
       const strengthBefore = m.effect(before, nudge).strength;
-      const summed = m.apply(tok, before);
       walk.press(tok);
-      lastTok = tok;
       const after = walk.h, nudgeAfter = m.transport(after, tok, nudge);
       const kept = m.effect(after, nudgeAfter).strength / strengthBefore;
       const scores = m.readout(after, true), probs = m.probs(after), says = probs.indexOf(Math.max(...probs));
@@ -300,7 +302,8 @@
       root.style.setProperty("--n", d);
       root.classList.toggle("big", numbers);
 
-      let main = block("State before", cells(before, 1, "vec", numbers)) + op("×") + block(`Matrix for ${TURNS[tok]}`, cells(matrix, d, "mat", numbers));
+      // Written in the order of the arithmetic: the matrix multiplies the state, which stands as a column on its right.
+      let main = block(`Matrix for ${TURNS[tok]}`, cells(matrix, d, "mat", numbers)) + op("×") + block("State before", cells(before, 1, "vec", numbers));
       if (m.tanh) {
         const bias = Array.from({ length: d }, (_, i) => m.b[tok * d + i]);
         main += op("+") + block("Bias", cells(bias, 1, "vec", numbers)) + op("tanh →");
@@ -313,8 +316,8 @@
         <div class="cells out" style="grid-template-columns:repeat(6, var(--cw))">${NAMES.map((n, k) => `<i class="lab${k === says ? " hit" : ""}">${n}</i>`).join("")}</div></div>`;
       q("main").innerHTML = main;
 
-      let row = block("Nudge before", cells(nudge, 1, "vec", numbers)) + op("× the same matrix");
-      if (m.tanh) row += op("×") + block("Slope of tanh", cells(after.map((x) => 1 - x * x), 1, "vec", numbers, "plain"));
+      let row = op("The same matrix ×") + block("Nudge before", cells(nudge, 1, "vec", numbers));
+      if (m.tanh) row += op("then, unit by unit, ×") + block("Slope of tanh", cells(after.map((x) => 1 - x * x), 1, "vec", numbers, "plain"));
       row += op("=") + block("Nudge after", cells(nudgeAfter, 1, "vec", numbers));
       const why = !m.tanh ? "A rotation moves the nudge without shrinking it, and the readout sees it just as strongly afterwards."
         : kept < 0.9 ? "Each number of the nudge is multiplied by the slope of tanh at that unit. Slopes below 1 shrink it."
@@ -322,9 +325,8 @@
       row += `<div class="blk txt"><p class="cap">Effect of the nudge on the output</p><p class="big-number">100% → ${percent(kept)}</p><p>${why}</p></div>`;
       q("nudge").innerHTML = row;
 
-      q("status").innerHTML = `Before the turn the marked face points <b>${NAMES[faceBefore]}</b>. After <b>${TURNS[tok]}</b> it points <b>${NAMES[walk.answer]}</b>, and the network says <b>${NAMES[says]}</b> (${Math.round(probs[says] * 100)}%).`;
+      q("status").innerHTML = `Step ${walk.steps}. Before the turn the marked face points <b>${NAMES[faceBefore]}</b>. After <b>${TURNS[tok]}</b> it points <b>${NAMES[walk.answer]}</b>, and the network says <b>${NAMES[says]}</b> (${Math.round(probs[says] * 100)}%).`;
       q("tabs").querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", i === current));
-      q("turns").querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", i === tok));
       q("blurb").textContent = m.blurb;
       q("note").textContent = (numbers ? "" : "With 32 units the numbers are too many to print, so only the shading is shown. ") +
         "Each block is shaded on its own scale. The readout weights have one column per answer; a score is that column, weighted by the state after and added up, plus a small bias that is not drawn. The nudge is a steering vector fitted at the state before the turn; its effect is its squared length in the output Fisher metric, which is twice the KL divergence it causes per unit of scale squared. Press another turn to take the next step from where this one ended.";
@@ -389,6 +391,10 @@
     function draw() {
       q("ysel").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.key === ykey));
       q("armsel").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.key === arm));
+      // If the selected run has just been filtered out, select the lowest-defect run that is still shown.
+      if (arm !== "both" && DATA.runs[selected].arm !== arm) {
+        selected = DATA.runs.reduce((best, r, i) => (r.arm === arm && (best < 0 || r.delta < DATA.runs[best].delta) ? i : best), -1);
+      }
       const axis = AXES[ykey];
       // Drawn at its own pixel width, so labels keep their set size on a narrow screen.
       const width = Math.max(300, q("plot").clientWidth || 720), height = Math.round(Math.min(380, Math.max(280, width * 0.55)));
@@ -441,7 +447,7 @@
   CT.mountPlateau = function (root, DATA, opts = {}) {
     const q = scaffold(root, opts.heading || "h1",
       "The rotation-constrained network carries vectors as faithfully as it fits the task",
-      "Each point is one moment during training, for five seeds. The further left, the closer the network's output is to the best possible. Hover or tap a point to read it.",
+      "Each point is one moment during training, for five seeds. The further left, the closer the network's output is to the best possible. The untrained networks, before the first training step, are left out. Hover or tap a point to read it.",
       `<p class="axis-caption">Isometry defect δ</p>
        <svg data-el="plot" role="img" aria-label="Isometry defect against excess training loss, log-log"></svg>
        <p class="axis-caption centre">Excess loss over the best possible (nats)</p>

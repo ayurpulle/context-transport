@@ -117,7 +117,9 @@ def main():
     floor = train.optimal_loss(0.1)
     points = [{"seed": seed, "step": row["step"], "excess": row["probe_loss"] - floor, "delta": row["probe_delta_median"],
                "r": row["probe_r"]}
-              for seed, m in enumerate(orth) for row in m["logs"]["base"] if row["probe_loss"] - floor > 0]
+              for seed, m in enumerate(orth) for row in m["logs"]["base"]
+              # Step 0 is the untrained network: its defect (6 to 33) is off the scale and its test subspace means nothing yet.
+              if row["probe_loss"] - floor > 0 and row["step"] > 0]
     ratios = sorted(p["delta"] / p["excess"] ** 0.5 for p in points if p["r"] == 5 and p["excess"] < 1e-3)
     plateau = {"points": points, "ratio": ratios[len(ratios) // 2]}
     (OUT / "data" / "training.json").write_text(json.dumps(plateau, separators=(",", ":")))
@@ -145,13 +147,26 @@ def main():
         (OUT / f"{name}.html").write_text(html)
         print(f"interactive/{name}.html  {len(html) / 1024:.0f} KiB")
 
-    title, body = render_post((ROOT / "blog" / "post.md").read_text())
+    source = (ROOT / "blog" / "post.md").read_text()
+    minutes = reading_minutes(source)
+    source, found = re.subn(r"\d+-minute read", f"{minutes}-minute read", source)
+    print(f"reading time: {minutes} minutes" + ("" if found else " (no 'N-minute read' in the post to update)"))
+    title, body = render_post(source)
     html = assemble("essay.html", {"__TITLE__": title, "__BODY__": body}, data)
     (OUT / "index.html").write_text(html)
     print(f"interactive/index.html  {len(html) / 1024:.0f} KiB")
 
 
 # ---------------------------------------------------------------- blog/post.md -> HTML
+
+def reading_minutes(source: str, words_per_minute: int = 240) -> int:
+    """Reading time of the post's visible text: figure markers, link addresses and table rules are not words."""
+    text = re.sub(r"\{\{\w+\}\}", " ", source)
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    lines = [line for line in text.split("\n") if not re.fullmatch(r"[|\-\s:]+", line)]
+    words = re.sub(r"[|*#>`]", " ", "\n".join(lines)).split()
+    return round(len(words) / words_per_minute)
+
 
 def _inline(text: str) -> str:
     text = html_escape(text)

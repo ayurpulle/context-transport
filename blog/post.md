@@ -4,7 +4,7 @@
 
 A steering vector that describes something a network is keeping track of cannot simply be reused in a new context, it has to be carried there by the network's own update. In a small recurrent network this can be done exactly, and the carried vector then keeps its strength and its meaning for as long as I measured. A network trained without constraints does not do this, and I could not train it to.
 
-Ayur Pulle · December 2026 · 19-minute read · [Code and results](https://github.com/ayurpulle/context-transport)
+Ayur Pulle · December 2026 · 18-minute read · [Code and results](https://github.com/ayurpulle/context-transport)
 
 ## Motivation and background
 
@@ -166,6 +166,8 @@ This part is speculation, and everything above comes from one task, networks wit
 Adding the same vector in every context is the right thing to do for a feature that is tied to the output. For a feature tied to something the model is keeping track of, it is a bet that activation space is flat, and in this toy that bet fails in a way that is easy to miss, the strength looks right whilst the vector has come apart from the thing it described. So when steering is tested across contexts, I would check where the vector pushes relative to what the model is tracking, and not only how hard it pushes.
 
 The network has its own way of carrying a vector. Where that carrying preserves the Fisher metric, "the same feature" in this second sense is well defined along a path, and only along a path.
+
+There is also a lesson here for anyone measuring this in a larger model. Preserving the Fisher metric step by step only adds up over many steps if whatever the readout cannot see stays unseen, because otherwise a vector can slip out of sight at one step and come back into view at a later one.
 
 Whether large trained networks look more like the rotation network or the tanh network is a question this work does not touch. The language models in use today (transformers) do not update a single state one token at a time, so what carrying even means for them has to be defined before it can be measured. My guess is that real networks do both, they let what they have finished deciding settle into valleys, and carry what they still need. The natural next toys are gated recurrent networks and selective state-space models, which have the same token by token update, plus a gate that chooses at each token between forgetting and carrying. I would be glad to be shown wrong.
 

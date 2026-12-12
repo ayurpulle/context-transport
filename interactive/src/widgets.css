@@ -107,6 +107,8 @@ body { margin: 0; padding: clamp(24px, 4vw, 48px); }
 .ct table.routes { border-collapse: collapse; width: 100%; font-size: var(--t-small); margin-top: 6px; }
 .ct table.routes th, .ct table.routes td { text-align: left; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 .ct table.routes th { font-weight: 650; }
+.ct table.routes tr.sel td { background: color-mix(in srgb, var(--carried) 16%, transparent); }
+.ct table.routes tr.sel td:first-child { font-weight: 650; box-shadow: inset 3px 0 0 var(--carried); padding-left: 8px; }
 
 /* ---- scatter plots ---- */
 .ct .axis-caption { font-size: var(--t-small); font-weight: 650; margin-top: 10px; }
