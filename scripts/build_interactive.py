@@ -162,7 +162,7 @@ def _inline(text: str) -> str:
 
 
 def render_post(source: str):
-    """The small subset of Markdown the post uses: headings, paragraphs, lists, pipe tables, and {{figure}} markers.
+    """The small subset of Markdown the post uses: headings, paragraphs, lists, pipe tables, '> ' notes, and {{figure}} markers.
 
     The first three paragraphs are the kicker (before the title), the standfirst and the byline.
     """
@@ -175,6 +175,8 @@ def render_post(source: str):
         elif block.startswith("# "):
             title = block[2:].strip()
             out.append(f"<h1>{_inline(title)}</h1>")
+        elif block.startswith("> "):
+            out.append(f'<p class="aside">{_inline(" ".join(line.lstrip("> ") for line in lines))}</p>')
         elif block.startswith("## "):
             out.append(f"<h2>{_inline(block[3:].strip())}</h2>")
         elif all(line.startswith("|") for line in lines):
