@@ -88,7 +88,7 @@ src/ctxtransport/
 scripts/         one entry point per milestone, plus the build and check for the interactive figures
 interactive/     the essay page and the interactive figures, their source and data
 blog/post.md     the text of the essay
-tests/           59 tests; the hand-built models give known answers
+tests/           60 tests; the hand-built models give known answers
 results/         metrics, figures and verdicts for each milestone
 ```
 

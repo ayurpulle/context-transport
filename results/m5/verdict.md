@@ -91,23 +91,23 @@ One vector fitted at +z toward +x, carried round four loops that return to +z. M
 | orthogonal (M2, 6,000 steps) | 0 | x then x^-1 (no turn) | 1.000 | +x | +x | 1.00 | 0.000 | 0.000 |
 | orthogonal (M2, 6,000 steps) | 0 | z (quarter turn) | 1.000 | +y | +y | 1.00 | 0.000 | 0.000 |
 | orthogonal (M2, 6,000 steps) | 0 | z z (half turn) | 1.000 | -x | -x | 1.00 | 0.000 | 0.000 |
-| orthogonal (M2, 6,000 steps) | 0 | x, y, x^-1 (three-quarter turn, no z) | 1.000 | -y | -y | 1.00 | 0.000 | 0.000 |
+| orthogonal (M2, 6,000 steps) | 0 | x, z^-1, y (three-quarter turn, every turn moves the face) | 1.000 | -y | -y | 1.00 | 0.000 | 0.000 |
 | tanh, no penalty | 0 | x then x^-1 (no turn) | 0.079 | +x | +x | 1.00 | 0.000 | 0.034 |
 | tanh, no penalty | 0 | z (quarter turn) | 0.257 | +y | +y | 1.00 | 0.000 | 0.048 |
 | tanh, no penalty | 0 | z z (half turn) | 0.063 | -x | -x | 1.00 | 0.000 | 0.048 |
-| tanh, no penalty | 0 | x, y, x^-1 (three-quarter turn, no z) | 0.015 | -y | -y | 1.00 | 0.000 | 0.035 |
+| tanh, no penalty | 0 | x, z^-1, y (three-quarter turn, every turn moves the face) | 0.012 | -y | -y | 1.00 | 0.000 | 0.030 |
 | tanh, lowest δ, free readout (λ = 10) | 0 | x then x^-1 (no turn) | 0.820 | +x | +x | 1.00 | 0.008 | 0.022 |
 | tanh, lowest δ, free readout (λ = 10) | 0 | z (quarter turn) | 0.936 | +y | +y | 1.00 | 0.030 | 0.072 |
 | tanh, lowest δ, free readout (λ = 10) | 0 | z z (half turn) | 0.912 | -x | -x | 1.00 | 0.031 | 0.067 |
-| tanh, lowest δ, free readout (λ = 10) | 0 | x, y, x^-1 (three-quarter turn, no z) | 0.762 | -y | -y | 1.00 | 0.030 | 0.057 |
+| tanh, lowest δ, free readout (λ = 10) | 0 | x, z^-1, y (three-quarter turn, every turn moves the face) | 0.722 | -y | -y | 1.00 | 0.031 | 0.051 |
 | tanh, lowest δ, capped readout (λ = 10) | 0 | x then x^-1 (no turn) | 0.768 | +x | +x | 1.00 | 0.019 | 0.054 |
 | tanh, lowest δ, capped readout (λ = 10) | 0 | z (quarter turn) | 0.879 | +y | +y | 1.00 | 0.048 | 0.089 |
 | tanh, lowest δ, capped readout (λ = 10) | 0 | z z (half turn) | 0.814 | -x | -x | 1.00 | 0.047 | 0.088 |
-| tanh, lowest δ, capped readout (λ = 10) | 0 | x, y, x^-1 (three-quarter turn, no z) | 0.944 | -y | -y | 1.00 | 0.048 | 0.096 |
+| tanh, lowest δ, capped readout (λ = 10) | 0 | x, z^-1, y (three-quarter turn, every turn moves the face) | 0.745 | -y | -y | 1.00 | 0.045 | 0.082 |
 | tanh, lowest δ with every seed accurate at 200 steps (free, λ = 0.03) | 0 | x then x^-1 (no turn) | 0.808 | +x | +x | 1.00 | 0.004 | 0.036 |
 | tanh, lowest δ with every seed accurate at 200 steps (free, λ = 0.03) | 0 | z (quarter turn) | 0.893 | +y | +y | 1.00 | 0.009 | 0.041 |
 | tanh, lowest δ with every seed accurate at 200 steps (free, λ = 0.03) | 0 | z z (half turn) | 0.874 | -x | -x | 1.00 | 0.009 | 0.033 |
-| tanh, lowest δ with every seed accurate at 200 steps (free, λ = 0.03) | 0 | x, y, x^-1 (three-quarter turn, no z) | 0.739 | -y | -y | 1.00 | 0.010 | 0.036 |
+| tanh, lowest δ with every seed accurate at 200 steps (free, λ = 0.03) | 0 | x, z^-1, y (three-quarter turn, every turn moves the face) | 0.706 | -y | -y | 1.00 | 0.010 | 0.075 |
 
 ## Diagnostics (added after the first run; not part of the frozen criteria)
 

@@ -174,17 +174,19 @@ def two_paths(model, task: tasks.Task, basis: torch.Tensor, fbar: torch.Tensor, 
 
     The loops apply 0, 1, 2 and 3 quarter turns about the marked axis. Where the
     property holds the transported vectors have the same KL and push toward
-    +x, +y, -x and -y respectively: holonomy, not error. The last loop is made of
-    turns about x and y only, so its twist is not a turn about the marked axis in disguise.
+    +x, +y, -x and -y respectively: holonomy, not error. In the last loop every turn moves
+    the marked face (up, to -y, to -x, back up) and none spins it in place, so its twist is
+    not a turn about the marked axis in disguise. It is the walk from the pole to the
+    equator, a quarter of the way round, and back.
 
     "Return gap" is how far the hidden state is from where it started: in the part the readout sees
     (mean Fisher norm, over the distance between neighbouring states) and in all coordinates
     (Euclidean, over the norm of the state).
     """
     loops = {"x then x^-1 (no turn)": [0, 1], "z (quarter turn)": [4], "z z (half turn)": [4, 4],
-             "x, y, x^-1 (three-quarter turn, no z)": [0, 2, 1]}
+             "x, z^-1, y (three-quarter turn, every turn moves the face)": [0, 5, 2]}
     expected = {"x then x^-1 (no turn)": 0, "z (quarter turn)": 2, "z z (half turn)": 1,
-                "x, y, x^-1 (three-quarter turn, no z)": 3}
+                "x, z^-1, y (three-quarter turn, every turn moves the face)": 3}
     with model.cached():
         generator = torch.Generator().manual_seed(seed)
         tokens, states = tasks.sample(task, 12 * n, burn, generator)

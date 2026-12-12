@@ -100,3 +100,13 @@ def test_slope_above_ignores_round_off():
     values = [-1.0 * t for t in range(10)] + [-300.0, -250.0, -310.0]
     assert steering.slope_above(values, floor=-20.0) == pytest.approx(-1.0)
     assert steering.slope(values) < -10
+
+
+def test_last_loop_moves_the_face_at_every_turn():
+    """The fourth loop must contain no turn about the axis the marked face currently points along."""
+    state = TASK.start
+    for token in [0, 5, 2]:
+        nxt = int(TASK.table[state, token])
+        assert nxt != state
+        state = nxt
+    assert state == TASK.start

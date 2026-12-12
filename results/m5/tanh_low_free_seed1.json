@@ -53,13 +53,13 @@
    "return_gap_over_between_state_distance": 0.0509490504385789,
    "return_gap_all_coordinates_over_norm": 0.1823995372153599
   },
-  "x, y, x^-1 (three-quarter turn, no z)": {
-   "kl_ratio_to_original": 0.7976573364823362,
+  "x, z^-1, y (three-quarter turn, every turn moves the face)": {
+   "kl_ratio_to_original": 0.7834573778097834,
    "pushes_toward": "-y",
    "expected": "-y",
    "share_pushing_toward_expected": 1.0,
-   "return_gap_over_between_state_distance": 0.047588168885085685,
-   "return_gap_all_coordinates_over_norm": 0.1074455781896766
+   "return_gap_over_between_state_distance": 0.048599540553628584,
+   "return_gap_all_coordinates_over_norm": 0.1043559014438378
   }
  },
  "curves": {

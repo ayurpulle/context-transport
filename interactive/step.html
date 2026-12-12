@@ -345,7 +345,7 @@ if (typeof module !== "undefined") module.exports = CT;
     { name: "Turn about x, then turn back", tokens: [0, 1] },
     { name: "One quarter turn about z", tokens: [4] },
     { name: "Two quarter turns about z", tokens: [4, 4] },
-    { name: "Turn about x, then y, then back about x", tokens: [0, 2, 1] },
+    { name: "Turn about x, then z, then y", tokens: [0, 5, 2] },
   ];
   // The page opens a few turns into a walk, so the difference between the two vectors is visible before any click.
   const OPENING = [4, 0, 3, 4];
@@ -373,7 +373,7 @@ if (typeof module !== "undefined") module.exports = CT;
     const q = scaffold(root, opts.heading || "h1",
       loops ? "Four ways home, four different vectors" : "Carry a steering vector, or keep it fixed",
       loops
-        ? "Each route turns the cube and brings the marked face back to where it started. As far as its readout can tell, the network ends in the same state every time, but the carried vector does not come back the same. The last route never turns the cube about the marked face's own axis. Press a route to watch it."
+        ? "Each route turns the cube and brings the marked face back to where it started. As far as its readout can tell, the network ends in the same state every time, but the carried vector does not come back the same. In the last route every turn moves the marked face somewhere new, and none spins it in place. Press a route to watch it."
         : "Turn the cube. An arrow painted on the marked face starts out pointing at +x, and a steering vector was fitted there, aimed at +x. One copy is pushed through the network's own Jacobians as it reads each turn; the other is left alone. The bars show what each copy does to the network's output: one follows the arrow, the other keeps its first aim.",
       `<div class="row tabs" data-el="tabs" role="group" aria-label="Network"></div>
        <p class="blurb" data-el="blurb"></p>
