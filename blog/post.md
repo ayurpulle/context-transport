@@ -4,7 +4,7 @@
 
 A steering vector that describes something a network is keeping track of cannot simply be reused in a new context, it has to be carried there by the network's own update. In a small recurrent network this can be done exactly, and the carried vector then keeps its strength and its meaning for as long as I measured. A network trained without constraints does not do this, and I could not train it to.
 
-Ayur Pulle · December 2026 · 16-minute read · [Code and results](https://github.com/ayurpulle/context-transport)
+Ayur Pulle · December 2026 · 18-minute read · [Code and results](https://github.com/ayurpulle/context-transport)
 
 ## Motivation and background
 
@@ -42,15 +42,37 @@ Imagine a cube with one face marked. Each input to the network (a token) turns t
 
 I chose this task for two reasons. The first is that every turn can be undone, so nothing in the task forces the network to forget. The second is that the answer is less than the whole story, the cube can spin about the marked face's own axis without the answer changing. That spare freedom is what makes routes matter later.
 
-The simplest network that solves the task can be written down by hand. It keeps the direction of the marked face as three numbers (its state), and each turn rotates them. A final layer, the readout, converts those numbers into a probability for each of the six answers. For this network I can check everything. There are 6 states and 6 turns, so 36 possible steps, and in every one a nudge matters exactly as much to the output after the step as it did before. That is, every step preserves the Fisher length of every nudge, and that is the property this note is about.
+## Experimental method
+
+Before going further, it is worth being clear about what the network actually sees, because it is not a cube. The network sees a sequence of tokens, and there are only six of them, one for each possible turn. To the network these are just six different symbols. The cube lives in my code, where I apply each turn to a real cube and record which way the marked face ends up pointing, starting with the face up. Those recordings are the correct answers. So the network is never told what a rotation is, it is given sequences of symbols and the answers that go with them, and has to work out for itself how the symbols combine.
+
+Every network in this note has the same three parts. It has a state, which is a list of numbers that it carries from one token to the next. It has one matrix for each of the six tokens, and reading a token means multiplying the state by that token's matrix, which I will call the update. And it has a readout, a final layer that converts the state into a probability for each of the six answers. The networks differ only in what the update is allowed to be. There are three kinds, one that I write down by hand, one whose matrices are forced to be rotations, and one whose matrices are free to be anything (this last kind also squashes the result, which I will come to).
+
+Training is the usual affair. I generate random sequences of 24 turns, the network reads them one token at a time and gives its six probabilities after every token, and it is adjusted until those match the correct answers as closely as it can manage.
+
+Now for the measurement. With a real language model we would have to go looking for the state, usually by probing its internals. Here there is no need, since I built the network, its state and its update are right there to be read off. So I run the trained network on fresh random sequences and record every step it takes, that is, the state before a token, the token, and the state after. For each recorded step I then test a nudge:
+
+1. Take a small nudge to the state before the token.
+2. Measure how much that nudge changes the network's output. This is its Fisher length, and it can be calculated exactly from the readout and the probabilities at that state.
+3. Pass the nudge through the update, which gives the nudge after the token. This is also an exact calculation.
+4. Measure how much the new nudge changes the output, at the state after the token.
+5. Compare the two measurements.
+
+If the two agree for every nudge, the step has carried the ruler faithfully. The defect δ sums up how far a step is from this. It is 0 when they always agree, and 1 when the step wipes the nudges out completely (it can go above 1 if a step stretches nudges instead). The number I report for a network is the typical (median) defect over all of its recorded steps.
+
+One detail. A state of 32 numbers can be nudged in 32 independent directions, but the readout pays attention to only a few of them. So I only test nudges in the directions that matter for telling the six answers apart, which I find by averaging the states that belong to each answer and taking the directions that separate those six averages. This is the nearest thing to probing in the whole note.
+
+The later tests, going round loops and steering, are built from these same ingredients.
+
+## A network built by hand
+
+The simplest network that solves the task can be written down by hand, with no training at all. Its state is just three numbers, the direction of the marked face, and the matrix for each turn is simply the rotation of the cube. For this network I can check everything. There are 6 states and 6 turns, so 36 possible steps, and in every one the defect is 0, that is, a nudge matters exactly as much to the output after the step as it did before. Every step preserves the Fisher length of every nudge, and that is the property this note is about.
 
 The figure below shows one such step, number by number. The top row is the network's own computation, and the bottom row sends a nudge through the same step. The other tabs show the trained networks that come later.
 
 {{step}}
 
 You might think this is automatic, since rotations do not change lengths. That would be true if the Fisher ruler were the ordinary ruler, but it is not. With the face pointing up, a nudge along the vertical axis changes the output 1.48 times as much as a nudge of the same size sideways, so the ruler is lopsided. Lengths survive because each rotation turns that lopsided ruler along with the state.
-
-To say how badly a network fails at this, I use a single number, the defect δ. It is 0 when a step preserves the Fisher length of every nudge that matters for telling the six answers apart, and 1 when the step wipes those nudges out completely.
 
 One check made me trust this measurement. I took the hand-built network and skewed its rotations with a fixed change of coordinates, leaving the readout alone. The network still solves the task, and its updates still preserve *some* ruler, just no longer the one the output cares about. The defect jumps from 0 to 1.35. So δ can tell the difference between a network that preserves something and a network that preserves what matters to the output.
 
