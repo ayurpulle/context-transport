@@ -38,7 +38,7 @@ The words I use, and their names in geometry:
 
 Imagine a cube with one face marked. Each input to the network (a token) turns the cube a quarter turn about one of three fixed axes, in either direction. After every turn the network has to say which of six directions the marked face now points, which I will call +x, −x, +y, −y, +z and −z, with +z being up.
 
-> An important clarification here is that we are not simply considering points inside the surface of a cube, which would give you a Euclidean space, but instead directions that the marked face points. The space spanned by these is the surface of a sphere, the same as the north pole example from earlier, and the metric the network uses is the Fisher metric, which we will see is lopsided and points in a different way at different states.
+> An important clarification here is that we are not simply considering points inside the cube, which would give you a Euclidean space, but instead directions that the marked face points. The space spanned by these is the surface of a sphere, the same as the north pole example from earlier, and the metric the network uses is the Fisher metric, which we will see is lopsided and points in a different way at different states.
 
 I chose this task for two reasons. The first is that every turn can be undone, so nothing in the task forces the network to forget. The second is that the answer is less than the whole story, the cube can spin about the marked face's own axis without the answer changing. That spare freedom is what makes routes matter later.
 
