@@ -30,8 +30,8 @@ The words I use, and their names in geometry:
 | Context | none | the tokens read so far; another context gives another state |
 | Nudge, steering vector | tangent vector | a small direction added to the state |
 | Carrying | transport by the Jacobian, a connection | what a nudge before a token becomes after it |
-| Ruler, Fisher length | Fisher metric | how much a nudge changes the output; its square is twice the KL divergence |
-| Defect δ | failure of metric compatibility | 0 if a step preserves Fisher lengths, 1 if it wipes them out |
+| Fisher length | Fisher metric | how much a nudge changes the output; its square is twice the KL divergence |
+| Defect δ | failure of metric compatibility | 0 if a step preserves the Fisher metric, 1 if it wipes nudges out |
 | Twist round a loop | holonomy | how a carried nudge differs after a route back to the same answer |
 
 ## A cube with one marked face
@@ -60,7 +60,7 @@ A nudge is simply a small change added to the state. In the hand-built network t
 4. Measure how much the new nudge changes the output, at the state after the token.
 5. Compare the two measurements.
 
-If the two agree for every nudge, the step has carried the ruler faithfully. The defect δ sums up how far a step is from this. It is 0 when they always agree, and 1 when the step wipes the nudges out completely (it can go above 1 if a step stretches nudges instead). The number I report for a network is the typical (median) defect over all of its recorded steps.
+If the two agree for every nudge, the step has preserved the Fisher metric. The defect δ sums up how far a step is from this. It is 0 when they always agree, and 1 when the step wipes the nudges out completely (it can go above 1 if a step stretches nudges instead). The number I report for a network is the typical (median) defect over all of its recorded steps.
 
 One detail. A state of 32 numbers can be nudged in 32 independent directions, but the readout pays attention to only a few of them. So I only test nudges in the directions that matter for telling the six answers apart, which I find by averaging the states that belong to each answer and taking the directions that separate those six averages. This is the nearest thing to probing in the whole note.
 
@@ -68,15 +68,15 @@ The later tests, going round loops and steering, are built from these same ingre
 
 ## A network built by hand
 
-The simplest network that solves the task can be written down by hand, with no training at all. Its state is just three numbers, the direction of the marked face, and the matrix for each turn is simply the rotation of the cube. For this network I can check everything. There are 6 states and 6 turns, so 36 possible steps, and in every one the defect is 0, that is, a nudge matters exactly as much to the output after the step as it did before. Every step preserves the Fisher length of every nudge, and that is the property this note is about.
+The simplest network that solves the task can be written down by hand, with no training at all. Its state is just three numbers, the direction of the marked face, and the matrix for each turn is simply the rotation of the cube. For this network I can check everything. There are 6 states and 6 turns, so 36 possible steps, and in every one the defect is 0, that is, a nudge matters exactly as much to the output after the step as it did before. Every step preserves the Fisher metric, and that is the property this note is about.
 
 The figure below shows one such step, number by number. The top row is the network's own computation, and the bottom row sends a nudge through the same step. The other tabs show the trained networks that come later.
 
 {{step}}
 
-You might think this is automatic, since rotations do not change lengths. That would be true if the Fisher ruler were the ordinary ruler, but it is not. With the face pointing up, a nudge along the vertical axis changes the output 1.48 times as much as a nudge of the same size sideways, so the ruler is lopsided. Lengths survive because each rotation turns that lopsided ruler along with the state.
+You might think this is automatic, since rotations do not change lengths. That would be true if the Fisher metric were the ordinary Euclidean one, but it is not. With the face pointing up, a nudge along the vertical axis changes the output 1.48 times as much as a nudge of the same size sideways, so the metric is lopsided. It is preserved because each rotation turns that lopsided metric along with the state.
 
-One check made me trust this measurement. I took the hand-built network and skewed its rotations with a fixed change of coordinates, leaving the readout alone. The network still solves the task, and its updates still preserve *some* ruler, just no longer the one the output cares about. The defect jumps from 0 to 1.35. So δ can tell the difference between a network that preserves something and a network that preserves what matters to the output.
+One check made me trust this measurement. I took the hand-built network and skewed its rotations with a fixed change of coordinates, leaving the readout alone. The network still solves the task, and its updates still preserve *some* metric, just no longer the Fisher metric. The defect jumps from 0 to 1.35. So δ can tell the difference between a network that preserves some metric and a network that preserves the Fisher metric.
 
 ## Where it works
 
@@ -119,7 +119,7 @@ You may object that a turn about the vertical axis obviously spins the arrow, so
 
 None of this is an error in the carrying. It means that "the same feature in a new context" has no answer here that does not depend on the route. In the hand-built network I checked all 336,178 loops of up to 8 turns from each state, and the twist a loop applies is always nothing, a quarter turn either way, or a half turn, set by how far the loop spins the cube about its marked axis.
 
-All four routes gave the expected answers in 24 of the 25 trained networks I tested, including networks that were nowhere near preserving lengths. So route dependence seems to come with the task, not with the property.
+All four routes gave the expected answers in 24 of the 25 trained networks I tested, including networks that were nowhere near preserving the metric. So route dependence seems to come with the task, not with the property.
 
 ## What a free network does instead
 
@@ -144,7 +144,7 @@ As a control, I trained the same kind of network on a task where forgetting is r
 
 The four networks on the cube task, side by side:
 
-| Network | Defect δ (0 = faithful) | Carried vector over 50 tokens | Noise it tolerates |
+| Network | Defect δ (0 = metric preserved) | Carried vector over 50 tokens | Noise it tolerates |
 |---|---|---|---|
 | Hand-built | 0 | keeps strength, follows the cube | not measured |
 | Rotations, trained | 0.00005–0.034 | keeps strength, follows the cube | 9.8–11.7% |
@@ -155,7 +155,7 @@ The four networks on the cube task, side by side:
 
 **The hypothesis.** I predicted that a free network could be trained to have the property whilst still solving the task. It could only approach it, and only by all but giving up its squashing.
 
-**The measurement.** Measuring the defect one step at a time is not enough. In the penalised networks, with a defect between 0.06 and 0.12 per step, loops of up to 8 tokens were nowhere near preserving lengths. The steering test showed the same gap. In the most heavily penalised networks, for the first 12 tokens after the vector was fitted (which stays within the length the network was trained on), the vector faded by 4.5 to 6.7% per token, against a prediction of 4.5 to 6.9% from the step by step measurement. Beyond that point its effect grew instead. Part of the reason is that the Fisher ruler can only see 5 of the 32 directions in the state. A vector can slip out through the 27 it cannot see and come back in later, and when I threw away the unseen part at every step, most of the growth went away. So preserving lengths at every step only adds up over many steps if whatever the readout cannot see stays unseen. My defect does not measure that, and my penalty did not ask for it.
+**The measurement.** Measuring the defect one step at a time is not enough. In the penalised networks, with a defect between 0.06 and 0.12 per step, loops of up to 8 tokens were nowhere near preserving the metric. The steering test showed the same gap. In the most heavily penalised networks, for the first 12 tokens after the vector was fitted (which stays within the length the network was trained on), the vector faded by 4.5 to 6.7% per token, against a prediction of 4.5 to 6.9% from the step by step measurement. Beyond that point its effect grew instead. Part of the reason is that the Fisher metric can only see 5 of the 32 directions in the state. A vector can slip out through the 27 it cannot see and come back in later, and when I threw away the unseen part at every step, most of the growth went away. So preserving the metric at every step only adds up over many steps if whatever the readout cannot see stays unseen. My defect does not measure that, and my penalty did not ask for it.
 
 **The bookkeeping.** I had the code and results reviewed independently. The review found no error in the measurements, but it did find that I had chosen one group of models by a looser rule than the one I had written down, judged two criteria on fewer models than my plan named, and reported several medians as though they were ranges. Those are fixed, and the plan in the repository keeps the record. Every model was then retrained from scratch in a fresh copy of the code, and all 131 result files matched.
 
