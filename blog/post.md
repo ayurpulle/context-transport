@@ -4,7 +4,7 @@
 
 A steering vector that describes something a network is keeping track of cannot simply be reused in a new context, it has to be carried there by the network's own update. In a small recurrent network this can be done exactly, and the carried vector then keeps its strength and its meaning for as long as I measured. A network trained without constraints does not do this, and I could not train it to.
 
-Ayur Pulle · December 2026 · 18-minute read · [Code and results](https://github.com/ayurpulle/context-transport)
+Ayur Pulle · December 2026 · 19-minute read · [Code and results](https://github.com/ayurpulle/context-transport)
 
 ## Motivation and background
 
@@ -50,7 +50,9 @@ Every network in this note has the same three parts. It has a state, which is a 
 
 Training is the usual affair. I generate random sequences of 24 turns, the network reads them one token at a time and gives its six probabilities after every token, and it is adjusted until those match the correct answers as closely as it can manage.
 
-Now for the measurement. With a real language model we would have to go looking for the state, usually by probing its internals. Here there is no need, since I built the network, its state and its update are right there to be read off. So I run the trained network on fresh random sequences and record every step it takes, that is, the state before a token, the token, and the state after. For each recorded step I then test a nudge:
+Now for the measurement. With a real language model we would have to go looking for the state, usually by probing its internals. Here there is no need, since I built the network, its state and its update are right there to be read off. So I run the trained network on fresh random sequences and record every step it takes, that is, the state before a token, the token, and the state after.
+
+A nudge is simply a small change added to the state. In the hand-built network that follows, for instance, the state with the face up is (0, 0, 1), and adding the nudge (0.01, 0, 0) tilts the face very slightly towards +x, which raises the network's probability for +x from 8.7% to 8.9%. For each recorded step I test a nudge as follows:
 
 1. Take a small nudge to the state before the token.
 2. Measure how much that nudge changes the network's output. This is its Fisher length, and it can be calculated exactly from the readout and the probabilities at that state.
